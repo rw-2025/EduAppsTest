@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warmtewisselaar Simulator</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel voor JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        /* Custom range slider styling */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden">
+
+<div id="root"></div>
+
+<script type="text/babel">
+    const { useState, useMemo, useRef, useEffect } = React;
+
+    // --- ICONS ---
+    const Icons = {
+        Thermometer: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="M12 18h.01"/></svg>,
+        Settings: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
+        Download: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>,
+        Globe: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+        Calculator: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>,
+        Droplets: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.8-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>,
+        Snowflake: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>,
+        ChartLine: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>,
+        ChartArea: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M7 12v5h12V8l-5 5-4-4Z"/></svg>
+    };
+
+    // --- CHART COMPONENT ---
+    const SimpleLineChart = ({ data, hoverPos, xKey = "x" }) => {
+        const containerRef = useRef(null);
+        const [dims, setDims] = useState({ w: 0, h: 0 });
+
+        useEffect(() => {
+            const measure = () => {
+                if (containerRef.current) {
+                    setDims({
+                        w: containerRef.current.clientWidth,
+                        h: containerRef.current.clientHeight
+                    });
+                }
+            };
+            measure();
+            const observer = new ResizeObserver(measure);
+            if (containerRef.current) observer.observe(containerRef.current);
+            window.addEventListener('resize', measure);
+            return () => {
+                observer.disconnect();
+                window.removeEventListener('resize', measure);
+            };
+        }, []);
+
+        if (!data || data.length === 0) return <div ref={containerRef} className="w-full h-full" />;
+
+        const contentVisible = dims.w > 0 && dims.h > 0;
+        const m = { t: 20, r: 20, b: 30, l: 50 };
+        const w = Math.max(0, dims.w - m.l - m.r);
+        const h = Math.max(0, dims.h - m.t - m.b);
+
+        // Scales
+        const xMax = data[data.length - 1][xKey] || 1;
+        // Als xKey 'q' is, willen we max van q gebruiken
+        const xValMax = Math.max(...data.map(d => d[xKey]));
+        
+        const allTemps = data.flatMap(d => [d.Th, d.Tc]);
+        const yMinRaw = Math.min(...allTemps);
+        const yMaxRaw = Math.max(...allTemps);
+        let yPadding = (yMaxRaw - yMinRaw) * 0.1;
+        if (yPadding === 0) yPadding = 5;
+        
+        const yMin = Math.floor(yMinRaw - yPadding);
+        const yMax = Math.ceil(yMaxRaw + yPadding);
+        const yRange = yMax - yMin;
+
+        const xScale = (val) => (val / xValMax) * w;
+        const yScale = (val) => h - ((val - yMin) / (yRange || 1)) * h;
+
+        // Generate Paths
+        const createPath = (key) => {
+            return data.map((d, i) => {
+                const x = xScale(d[xKey]);
+                const y = yScale(d[key]);
+                if (isNaN(x) || isNaN(y)) return '';
+                return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+            }).join(' ');
+        };
+
+        const pathTh = createPath('Th');
+        const pathTc = createPath('Tc');
+
+        // Grid lines Y
+        const yTicks = 5;
+        const gridLines = [];
+        for (let i = 0; i <= yTicks; i++) {
+            const val = yMin + (i / yTicks) * yRange;
+            const y = yScale(val);
+            if (!isNaN(y)) {
+                gridLines.push(
+                    <g key={i}>
+                        <line x1="0" y1={y} x2={w} y2={y} stroke="#e2e8f0" strokeDasharray="4 4" />
+                        <text x="-10" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">{Math.round(val)}</text>
+                    </g>
+                );
+            }
+        }
+        
+        // Grid lines X
+        const xTicks = 10;
+        const xGridLines = [];
+        for (let i = 0; i <= xTicks; i++) {
+            const val = (i / xTicks) * xValMax;
+            const x = xScale(val);
+            if (!isNaN(x)) {
+                xGridLines.push(
+                    <g key={`x-${i}`}>
+                        <line x1={x} y1="0" x2={x} y2={h} stroke="#e2e8f0" strokeDasharray="4 4" />
+                        <text x={x} y={h + 15} textAnchor="middle" fontSize="10" fill="#64748b">
+                            {val < 10 ? val.toFixed(1) : Math.round(val)}
+                        </text>
+                    </g>
+                );
+            }
+        }
+
+        // Hover Line (alleen relevant voor T-x plot, T-Q is minder positie-afhankelijk)
+        let hoverX = null;
+        if (hoverPos !== null && xKey === 'x') {
+            hoverX = xScale(hoverPos);
+        } else if (hoverPos !== null && xKey === 'q') {
+            // Find approximate q for this x position
+            // Hoverpos is x in meters.
+            // Find data point closest to hoverPos
+            const point = data.reduce((prev, curr) => 
+                Math.abs(curr.x - hoverPos) < Math.abs(prev.x - hoverPos) ? curr : prev
+            );
+            if (point) hoverX = xScale(point.q);
+        }
+
+        return (
+            <div ref={containerRef} className="w-full h-full">
+                {contentVisible && (
+                    <svg width={dims.w} height={dims.h} className="overflow-visible">
+                        <g transform={`translate(${m.l}, ${m.t})`}>
+                            {/* Grid */}
+                            {gridLines}
+                            {xGridLines}
+                            
+                            {/* Axes */}
+                            <line x1="0" y1="0" x2="0" y2={h} stroke="#94a3b8" />
+                            <line x1="0" y1={h} x2={w} y2={h} stroke="#94a3b8" />
+                            
+                            {/* Data Lines */}
+                            <path d={pathTh} fill="none" stroke="#ef4444" strokeWidth="3" />
+                            <path d={pathTc} fill="none" stroke="#3b82f6" strokeWidth="3" />
+                            
+                            {/* Hover Line */}
+                            {hoverX !== null && hoverX >= 0 && hoverX <= w && (
+                                <line x1={hoverX} y1="0" x2={hoverX} y2={h} stroke="#64748b" strokeDasharray="3 3" strokeWidth="1.5" />
+                            )}
+                        </g>
+                    </svg>
+                )}
+            </div>
+        );
+    };
+
+    // --- MAIN APP COMPONENT ---
+    const HeatExchangerApp = () => {
+        const [lang, setLang] = useState('nl');
+        const [showConfig, setShowConfig] = useState(true);
+        const [hoverPos, setHoverPos] = useState(null);
+        
+        // Nieuwe state voor grafiek modus: 'Tx' of 'TQ'
+        const [graphMode, setGraphMode] = useState('Tx'); 
+
+        const [inputs, setInputs] = useState({
+            L: 10,
+            r_in: 0.04,
+            r_out: 0.05,
+            k_wall: 50,
+            h_in: 1000,
+            h_out: 800,
+            mh: 2.0,
+            Cph: 4180,
+            Th_in: 90,
+            mc: 3.5,
+            Cpc: 4180,
+            Tc_in: 20,
+            mode: 'counter',
+            hotLoc: 'inner',
+            phaseChange: 'none'
+        });
+
+        const t = (key) => {
+            const dict = {
+                title: { nl: "Warmtewisselaar Simulator", en: "Heat Exchanger Simulator" },
+                subtitle: { nl: "Buis-in-buis model (h & k waarden)", en: "Double Pipe Model (h & k values)" },
+                counter: { nl: "Tegenstroom", en: "Counter Current" },
+                parallel: { nl: "Gelijkstroom", en: "Co-Current" },
+                geometry: { nl: "Geometrie & Wand", en: "Geometry & Wall" },
+                hotStream: { nl: "Warme Stroom", en: "Hot Stream" },
+                coldStream: { nl: "Koude Stroom", en: "Cold Stream" },
+                results: { nl: "Resultaten", en: "Results" },
+                download: { nl: "Download Data", en: "Download Data" },
+                graphTitle: { nl: "Temperatuurprofiel", en: "Temperature Profile" },
+                xAxis: { nl: "Lengte (m)", en: "Length (m)" },
+                xAxisQ: { nl: "Warmtestroom Q (W)", en: "Heat Flow Q (W)" }, // Nieuw label
+                yAxis: { nl: "Temperatuur (°C)", en: "Temperature (°C)" },
+                pos: { nl: "Positie", en: "Position" },
+                hot: { nl: "Warm", en: "Hot" },
+                cold: { nl: "Koud", en: "Cold" },
+                lmtd: { nl: "LMTD", en: "LMTD" },
+                qTotal: { nl: "Warmtestroom (Q)", en: "Heat Flow (Q)" },
+                uCalc: { nl: "Berekende U (op A_uit)", en: "Calc. U (on A_out)" },
+                vizTitle: { nl: "Interactieve Visualisatie", en: "Interactive Visualization" },
+                hotLoc: { nl: "Warme stroom in:", en: "Hot stream in:" },
+                innerPipe: { nl: "Binnenbuis", en: "Inner Pipe" },
+                outerPipe: { nl: "Buitenbuis", en: "Outer Pipe" },
+                condensing: { nl: "Condensatie (T=const)", en: "Condensing (T=const)" },
+                boiling: { nl: "Koken/Smelten (T=const)", en: "Boiling/Melting (T=const)" },
+                isIsothermal: { nl: "Isotherm", en: "Isothermal" },
+                plotTx: { nl: "T-x Diagram", en: "T-x Diagram" },
+                plotTQ: { nl: "T-Q Diagram", en: "T-Q Diagram" },
+            };
+            return dict[key]?.[lang] || key;
+        };
+
+        const simulationResults = useMemo(() => {
+            const { L, r_in, r_out, k_wall, h_in, h_out, mh, Cph, Th_in, mc, Cpc, Tc_in, mode, hotLoc, phaseChange } = inputs;
+            
+            const A_in = 2 * Math.PI * r_in * L;
+            const A_out = 2 * Math.PI * r_out * L;
+            const R_in = 1 / (h_in * A_in);
+            const R_wall = Math.log(r_out / r_in) / (2 * Math.PI * k_wall * L);
+            const R_out = 1 / (h_out * A_out);
+            const UA_total = 1 / (R_in + R_wall + R_out);
+            const U_display = UA_total / A_out;
+
+            let C_inner, C_outer, T_inner_in, T_outer_in;
+            let Ch = mh * Cph;
+            let Cc = mc * Cpc;
+
+            if (hotLoc === 'inner') {
+                C_inner = Ch; T_inner_in = Th_in;
+                C_outer = Cc; T_outer_in = Tc_in;
+            } else {
+                C_inner = Cc; T_inner_in = Tc_in;
+                C_outer = Ch; T_outer_in = Th_in;
+            }
+
+            const steps = 100;
+            const data = [];
+            let Q_actual = 0;
+
+            if (phaseChange !== 'none') {
+                let C_finite, T_iso, T_finite_in, isFiniteHot;
+                if (phaseChange === 'hot') {
+                    C_finite = Cc;
+                    T_iso = Th_in; 
+                    T_finite_in = Tc_in;
+                    isFiniteHot = false;
+                } else {
+                    C_finite = Ch;
+                    T_iso = Tc_in;
+                    T_finite_in = Th_in;
+                    isFiniteHot = true; 
+                }
+                
+                const NTU = UA_total / C_finite;
+                const epsilon = 1 - Math.exp(-NTU);
+                const Q_max = C_finite * Math.abs(Th_in - Tc_in);
+                Q_actual = epsilon * Q_max;
+                
+                for (let i = 0; i <= steps; i++) {
+                    const x = (i / steps) * L;
+                    let T_finite_x;
+                    const term = (UA_total * (x / L)) / C_finite; 
+                    
+                    if (isFiniteHot) { // Koud is iso (vb Koken)
+                        T_finite_x = T_iso + (T_finite_in - T_iso) * Math.exp(-term);
+                    } else { // Warm is iso (vb Condenseren)
+                        if (mode === 'parallel') {
+                            T_finite_x = T_iso + (T_finite_in - T_iso) * Math.exp(-term);
+                        } else {
+                            // Counter current logic for finite cold stream
+                            const distFromInlet = (L - x) / L;
+                            const termCounter = (UA_total * distFromInlet) / C_finite;
+                            T_finite_x = T_iso + (T_finite_in - T_iso) * Math.exp(-termCounter);
+                        }
+                    }
+                    
+                    let val_Th, val_Tc;
+                    if (phaseChange === 'hot') {
+                        val_Th = T_iso;
+                        val_Tc = T_finite_x;
+                    } else {
+                        val_Th = T_finite_x;
+                        val_Tc = T_iso;
+                    }
+                    
+                    let val_Inner, val_Outer;
+                    if (hotLoc === 'inner') { val_Inner = val_Th; val_Outer = val_Tc; } 
+                    else { val_Inner = val_Tc; val_Outer = val_Th; }
+                    
+                    // Bereken Q op punt x voor de plot
+                    // Als Hot isotherm: Q(x) = C_cold * |Tc(x) - Tc_in(bij0)| ? Nee
+                    // Q(x) is de warmte overgedragen van 0 tot x
+                    let q_x;
+                    if (phaseChange === 'hot') { // Cold stream warmt op
+                        // Parallel: Tc(0)=In. Q = Cc(Tc(x)-Tc(0))
+                        // Counter: Tc(L)=In. Q = Cc(Tc(x)-Tc(0)). Waarbij Tc(0)=Tc_out.
+                        // Warmtebalans 0..x: Q = Cc * (Tc(x) - Tc_at_0) ?
+                        // Bij counter: Cold stroomt L->0. Dus T neemt toe van L naar 0.
+                        // Warmte opgenomen tussen 0 en x = Cc * (Tc(0) - Tc(x))
+                        if (mode === 'parallel') q_x = Cc * (val_Tc - Tc_in);
+                        else q_x = Cc * (val_Tc - Tc_in); // Wacht, dit is niet cumulatief vanaf 0.
+                        // We willen Q cumulatief vanaf x=0 (links in de grafiek)
+                        // Parallel: Q(x) = Cc * (Tc(x) - Tc_in)
+                        // Counter: Q(x) = Cc * (Tc(0) - Tc(x))  (Want Tc(0) is heetst)
+                        
+                        if(mode === 'parallel') q_x = Cc * (val_Tc - Tc_in);
+                        else {
+                            // Bij x=0 is Tc maximaal (Tc_out). Bij x=L is Tc minimaal (Tc_in).
+                            // Q loopt van 0 bij x=0 tot Q_total bij x=L?
+                            // Nee, Q is warmte overgedragen in buis 0..x.
+                            // Dat is de warmte die de condenserende stoom heeft afgestaan in 0..x.
+                            // Die warmte is opgenomen door de koud stroom terwijl die van x naar 0 stroomde.
+                            // Dus Q(x) = Cc * (Tc(0) - Tc(x)).
+                            // Bij x=0 -> Q=0. Bij x=L -> Q=Cc(Tc_out - Tc_in) = Q_total. Klopt.
+                            // Echter, Tc(0) weten we nog niet in de loop? Jawel, berekend in vorige stap?
+                            // We berekenen het 'live'.
+                            // Tc(x) formule hierboven voor counter gebruikt distFromInlet.
+                            // Tc(0) is wanneer distFromInlet=1.
+                            const term0 = (UA_total * 1) / C_finite;
+                            const Tc_out_real = T_iso + (T_finite_in - T_iso) * Math.exp(-term0);
+                            q_x = Cc * (Tc_out_real - val_Tc);
+                        }
+                    } else { // Cold is iso (Hot stream koelt af)
+                        // Hot stroomt altijd 0 -> L.
+                        // Q(x) = Ch * (Th_in - Th(x))
+                        q_x = Ch * (Th_in - val_Th);
+                    }
+
+                    data.push({ x: parseFloat(x.toFixed(2)), q: q_x, Th: val_Th, Tc: val_Tc, T_inner: val_Inner, T_outer: val_Outer });
+                }
+            } else {
+                // ... Standaard berekening ...
+                const Cmin = Math.min(C_inner, C_outer);
+                const Cmax = Math.max(C_inner, C_outer);
+                const Cr = Cmin / Cmax;
+                const NTU = UA_total / Cmin;
+                
+                let epsilon = 0;
+                if (mode === 'parallel') {
+                    epsilon = (1 - Math.exp(-NTU * (1 + Cr))) / (1 + Cr);
+                } else { 
+                    if (Cr < 1) {
+                        epsilon = (1 - Math.exp(-NTU * (1 - Cr))) / (1 - Cr * Math.exp(-NTU * (1 - Cr)));
+                    } else {
+                        epsilon = NTU / (1 + NTU);
+                    }
+                }
+                
+                const Q_max = Cmin * (Th_in - Tc_in);
+                Q_actual = epsilon * Q_max;
+                
+                // Voorbereiding voor T-Q
+                // We gebruiken Hot stream als referentie voor Q omdat die altijd 0->L stroomt.
+                // Q(x) = Ch * (Th_in - Th(x)). Dit geldt altijd omdat Hot energie verliest.
+                
+                // Eerst de standaard loop voor T(x)
+                const innerIsHot = (hotLoc === 'inner');
+                const T_inner_out = innerIsHot ? T_inner_in - Q_actual / C_inner : T_inner_in + Q_actual / C_inner;
+                const T_outer_out = !innerIsHot ? T_outer_in - Q_actual / C_outer : T_outer_in + Q_actual / C_outer;
+
+                let T_outer_at_0, T_outer_at_L;
+                if (mode === 'parallel') {
+                    T_outer_at_0 = T_outer_in;
+                } else {
+                    T_outer_at_L = T_outer_in;
+                    T_outer_at_0 = T_outer_out;
+                }
+                
+                let alpha = 0;
+                let dT_start = 0;
+                
+                if (hotLoc === 'inner') { 
+                    const Tc_start = (mode === 'parallel') ? Tc_in : T_outer_out;
+                    dT_start = Th_in - Tc_start;
+                    if (mode === 'parallel') alpha = UA_total/L * (1/C_inner + 1/C_outer);
+                    else alpha = UA_total/L * (1/C_inner - 1/C_outer);
+                } else { 
+                    const Th_start = (mode === 'parallel') ? Th_in : T_outer_out;
+                    dT_start = Th_start - Tc_in;
+                    if (mode === 'parallel') alpha = UA_total/L * (1/C_outer + 1/C_inner);
+                    else alpha = UA_total/L * (1/C_outer - 1/C_inner); 
+                }
+
+                for (let i = 0; i <= steps; i++) {
+                    const x = (i / steps) * L;
+                    let dTx;
+                    if (mode === 'counter' && Math.abs(C_inner - C_outer) < 1e-5) dTx = dT_start; 
+                    else dTx = dT_start * Math.exp(-alpha * x);
+                    
+                    let T1, T2; 
+                    if (hotLoc === 'inner') {
+                        if (Math.abs(C_inner - C_outer) < 1e-5 && mode === 'counter') {
+                            T1 = T_inner_in - (T_inner_in - T_inner_out) * (x/L);
+                            T2 = T_outer_at_0 - (T_outer_at_0 - T_outer_at_L) * (x/L);
+                        } else {
+                            let Tcx;
+                            if (mode === 'parallel') Tcx = (C_inner * Th_in - C_inner * dTx + C_outer * Tc_in) / (C_inner + C_outer);
+                            else Tcx = (C_inner * Th_in - C_inner * dTx - C_outer * T_outer_at_0) / (C_inner - C_outer);
+                            T2 = Tcx; T1 = Tcx + dTx;
+                        }
+                    } else {
+                        if (Math.abs(C_inner - C_outer) < 1e-5 && mode === 'counter') {
+                            T1 = T_inner_in - (T_inner_in - T_inner_out) * (x/L);
+                            T2 = T_outer_at_0 - (T_outer_at_0 - T_outer_at_L) * (x/L);
+                        } else {
+                            let Tcx; 
+                            if (mode === 'parallel') Tcx = (C_outer * Th_in - C_outer * dTx + C_inner * Tc_in) / (C_outer + C_inner);
+                            else Tcx = (C_outer * T_outer_at_0 - C_outer * dTx - C_inner * Tc_in) / (C_outer - C_inner);
+                            T1 = Tcx; T2 = Tcx + dTx;
+                        }
+                    }
+                    let val_Th = hotLoc === 'inner' ? T1 : T2;
+                    let val_Tc = hotLoc === 'inner' ? T2 : T1;
+                    
+                    // Bereken Q(x)
+                    // Hot stream (Ch) koelt af van Th_in naar val_Th
+                    const q_x = Ch * (Th_in - val_Th);
+                    
+                    data.push({ x: parseFloat(x.toFixed(2)), q: q_x, Th: val_Th, Tc: val_Tc, T_inner: T1, T_outer: T2 });
+                }
+            }
+
+            return { data, lmtd: 0, Q_total: Q_actual, U_display };
+        }, [inputs]);
+
+        const lmtd = useMemo(() => {
+            if (simulationResults.data.length === 0) return 0;
+            const first = simulationResults.data[0];
+            const last = simulationResults.data[simulationResults.data.length-1];
+            const dT_left = (first.Th || 0) - (first.Tc || 0);
+            const dT_right = (last.Th || 0) - (last.Tc || 0);
+            if (Math.abs(dT_left - dT_right) < 0.01) return dT_left;
+            return (dT_left - dT_right) / Math.log(dT_left / dT_right);
+        }, [simulationResults]);
+
+        const handleInputChange = (field, value) => {
+            setInputs(prev => {
+                let newVal = parseFloat(value) || 0;
+                if (field === 'r_in' && newVal >= prev.r_out) return prev; 
+                if (field === 'r_out' && newVal <= prev.r_in) return prev;
+                return { ...prev, [field]: newVal };
+            });
+        };
+        
+        const handlePhaseToggle = (type) => {
+            setInputs(prev => ({
+                ...prev,
+                phaseChange: prev.phaseChange === type ? 'none' : type
+            }));
+        };
+
+        const currentValues = useMemo(() => {
+            if (hoverPos === null) return null;
+            return simulationResults.data.reduce((prev, curr) => 
+                Math.abs(curr.x - hoverPos) < Math.abs(prev.x - hoverPos) ? curr : prev
+            );
+        }, [hoverPos, simulationResults]);
+
+        const downloadCSV = () => {
+            const headers = ["x [m]", "Q [W]", "T_hot [°C]", "T_cold [°C]", "T_inner [°C]", "T_outer [°C]"];
+            const rows = simulationResults.data.map(d => [d.x, d.q.toFixed(2), d.Th.toFixed(3), d.Tc.toFixed(3), d.T_inner.toFixed(3), d.T_outer.toFixed(3)].join(","));
+            const csvContent = [headers.join(","), ...rows].join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "heat_exchanger_data.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        // ... SVG en Event Handlers blijven hetzelfde ...
+        const svgRef = useRef(null);
+        const svgLayout = { viewBoxW: 100, viewBoxH: 60, paddingX: 15 };
+
+        const handleSvgMouseMove = (e) => {
+            if (!svgRef.current) return;
+            const rect = svgRef.current.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const totalWidth = rect.width;
+            const startPixel = totalWidth * (svgLayout.paddingX / 100);
+            const endPixel = totalWidth * ((100 - svgLayout.paddingX) / 100);
+            const drawWidth = endPixel - startPixel;
+            let relativeX = x - startPixel;
+            if (relativeX < 0) relativeX = 0;
+            if (relativeX > drawWidth) relativeX = drawWidth;
+            setHoverPos((relativeX / drawWidth) * inputs.L);
+        };
+
+        return (
+            <div className="flex flex-col h-screen bg-slate-50 font-sans text-slate-800 overflow-hidden">
+                {/* Header */}
+                <header className="bg-white border-b border-slate-200 p-4 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-blue-600 p-2 rounded-lg text-white">
+                            <Icons.Thermometer />
+                        </div>
+                        <div>
+                            <h1 className="text-xl font-bold text-slate-800">{t('title')}</h1>
+                            <p className="text-xs text-slate-500 hidden sm:block">{t('subtitle')}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                        <button 
+                            onClick={() => setLang(l => l === 'nl' ? 'en' : 'nl')}
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-sm font-medium transition-colors"
+                        >
+                            <span className="w-4 h-4 flex items-center justify-center"><Icons.Globe /></span>
+                            <span className="uppercase">{lang}</span>
+                        </button>
+                        <button 
+                            onClick={() => setShowConfig(!showConfig)}
+                            className={`p-2 rounded-full transition-colors ${showConfig ? 'bg-blue-100 text-blue-700' : 'hover:bg-slate-100'}`}
+                        >
+                            <Icons.Settings />
+                        </button>
+                    </div>
+                </header>
+
+                <div className="flex flex-1 overflow-hidden">
+                    {/* Sidebar Controls */}
+                    <div className={`${showConfig ? 'w-80 sm:w-96 translate-x-0' : 'w-0 -translate-x-full'} transition-all duration-300 bg-white border-r border-slate-200 overflow-y-auto flex-shrink-0 z-20`}>
+                    <div className="p-6 space-y-6 min-w-[320px]">
+                        
+                        <div className="bg-slate-100 p-1 rounded-lg flex text-sm font-medium">
+                        <button 
+                            onClick={() => setInputs(prev => ({ ...prev, mode: 'counter' }))}
+                            className={`flex-1 py-2 rounded-md transition-all ${inputs.mode === 'counter' ? 'bg-white shadow text-blue-700' : 'text-slate-500 hover:text-slate-700'}`}
+                        >
+                            {t('counter')}
+                        </button>
+                        <button 
+                            onClick={() => setInputs(prev => ({ ...prev, mode: 'parallel' }))}
+                            className={`flex-1 py-2 rounded-md transition-all ${inputs.mode === 'parallel' ? 'bg-white shadow text-blue-700' : 'text-slate-500 hover:text-slate-700'}`}
+                        >
+                            {t('parallel')}
+                        </button>
+                        </div>
+
+                        <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
+                            <span className="text-xs font-bold text-slate-500 uppercase">{t('hotLoc')}</span>
+                            <div className="flex bg-white rounded-md border border-slate-200 p-0.5">
+                                <button
+                                    onClick={() => setInputs(prev => ({ ...prev, hotLoc: 'inner' }))}
+                                    className={`px-3 py-1 text-xs font-medium rounded transition-colors ${inputs.hotLoc === 'inner' ? 'bg-red-100 text-red-700' : 'text-slate-400 hover:text-slate-600'}`}
+                                >
+                                    {t('innerPipe')}
+                                </button>
+                                <button
+                                    onClick={() => setInputs(prev => ({ ...prev, hotLoc: 'outer' }))}
+                                    className={`px-3 py-1 text-xs font-medium rounded transition-colors ${inputs.hotLoc === 'outer' ? 'bg-red-100 text-red-700' : 'text-slate-400 hover:text-slate-600'}`}
+                                >
+                                    {t('outerPipe')}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 space-y-3">
+                            <h3 className="text-sm font-bold text-blue-800 flex items-center gap-2">
+                                <span className="w-4 h-4"><Icons.Calculator /></span>
+                                {t('results')}
+                            </h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div className="text-xs text-blue-500 font-medium mb-0.5">{t('lmtd')}</div>
+                                    <div className="text-xl font-mono font-bold text-slate-800">
+                                        {Number.isFinite(lmtd) ? lmtd.toFixed(1) : '-'} <span className="text-sm font-sans font-normal text-slate-500">°C</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="text-xs text-blue-500 font-medium mb-0.5">
+                                        {lang === 'nl' ? 'Warmtestroom' : 'Heat Flow'} (<i>Q</i>)
+                                    </div>
+                                    <div className="text-xl font-mono font-bold text-slate-800">
+                                        {(simulationResults.Q_total / 1000).toFixed(1)} <span className="text-sm font-sans font-normal text-slate-500">kW</span>
+                                    </div>
+                                </div>
+                                <div className="col-span-2 pt-2 border-t border-blue-100/50">
+                                    <div className="text-xs text-blue-400 font-medium mb-0.5">
+                                        {lang === 'nl' ? <span>Berekende <i>U</i> (op <i>A</i><sub>uit</sub>)</span> : <span>Calc. <i>U</i> (on <i>A</i><sub>out</sub>)</span>}
+                                    </div>
+                                    <div className="text-lg font-mono font-bold text-slate-600">
+                                        {simulationResults.U_display.toFixed(1)} <span className="text-sm font-sans font-normal text-slate-500">W/m²K</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <section>
+                        <SectionHeader color="slate" title={t('geometry')} />
+                        <div className="space-y-4">
+                            <InputGroup label={lang === 'nl' ? <span>Lengte (<i>l</i>)</span> : <span>Length (<i>l</i>)</span>} value={inputs.L} min={1} max={50} unit="m" onChange={(v) => handleInputChange('L', v)} />
+                            <InputGroup label={lang === 'nl' ? <span>Straal Binnen (<i>r</i><sub>in</sub>)</span> : <span>Inner Radius (<i>r</i><sub>in</sub>)</span>} value={inputs.r_in} min={0.001} max={0.4} step={0.001} unit="m" onChange={(v) => handleInputChange('r_in', v)} />
+                            <InputGroup label={lang === 'nl' ? <span>Straal Buiten (<i>r</i><sub>out</sub>)</span> : <span>Outer Radius (<i>r</i><sub>out</sub>)</span>} value={inputs.r_out} min={inputs.r_in + 0.001} max={0.5} step={0.001} unit="m" onChange={(v) => handleInputChange('r_out', v)} />
+                            <InputGroup label={lang === 'nl' ? <span>Geleidbaarheid (<i>k</i><sub>wand</sub>)</span> : <span>Conductivity (<i>k</i><sub>wall</sub>)</span>} value={inputs.k_wall} min={0.1} max={400} step={1} unit="W/mK" onChange={(v) => handleInputChange('k_wall', v)} />
+                            <InputGroup label={lang === 'nl' ? <span>h-waarde Binnen (<i>h</i><sub>in</sub>)</span> : <span>h-value Inner (<i>h</i><sub>in</sub>)</span>} value={inputs.h_in} min={10} max={10000} step={50} unit="W/m²K" onChange={(v) => handleInputChange('h_in', v)} />
+                            <InputGroup label={lang === 'nl' ? <span>h-waarde Buiten (<i>h</i><sub>out</sub>)</span> : <span>h-value Outer (<i>h</i><sub>out</sub>)</span>} value={inputs.h_out} min={10} max={10000} step={50} unit="W/m²K" onChange={(v) => handleInputChange('h_out', v)} />
+                        </div>
+                        </section>
+
+                        <section>
+                        <SectionHeader color="red" title={t('hotStream')} />
+                        <div className="space-y-4">
+                            <button
+                                onClick={() => handlePhaseToggle('hot')}
+                                className={`w-full flex items-center justify-center gap-2 py-2 rounded-md text-xs font-medium border transition-all ${inputs.phaseChange === 'hot' ? 'bg-red-500 text-white border-red-600 shadow-md' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
+                            >
+                                <span className="w-3.5 h-3.5"><Icons.Droplets /></span>
+                                {t('condensing')}
+                            </button>
+                            
+                            <InputGroup label={lang === 'nl' ? <span>Inlaattemp (<i>T</i><sub>h,in</sub>)</span> : <span>Inlet Temp (<i>T</i><sub>h,in</sub>)</span>} value={inputs.Th_in} min={inputs.Tc_in + 1} max={1000} unit="°C" onChange={(v) => handleInputChange('Th_in', v)} color="red" />
+                            <InputGroup label={lang === 'nl' ? <span>Massadebiet (<i>ṁ</i><sub>h</sub>)</span> : <span>Mass Flow (<i>ṁ</i><sub>h</sub>)</span>} value={inputs.mh} min={0.1} max={20} step={0.1} unit="kg/s" onChange={(v) => handleInputChange('mh', v)} color="red" />
+                            <InputGroup label={lang === 'nl' ? <span>Specifieke warmtecapaciteit (<i>c</i><sub><i>p</i>,h</sub>)</span> : <span>Specific Heat Capacity (<i>c</i><sub><i>p</i>,h</sub>)</span>} value={inputs.Cph} min={100} max={6000} step={10} unit="J/kgK" onChange={(v) => handleInputChange('Cph', v)} color="red" />
+                        </div>
+                        </section>
+
+                        <section>
+                        <SectionHeader color="blue" title={t('coldStream')} />
+                        <div className="space-y-4">
+                            <button
+                                onClick={() => handlePhaseToggle('cold')}
+                                className={`w-full flex items-center justify-center gap-2 py-2 rounded-md text-xs font-medium border transition-all ${inputs.phaseChange === 'cold' ? 'bg-blue-500 text-white border-blue-600 shadow-md' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
+                            >
+                                <span className="w-3.5 h-3.5"><Icons.Snowflake /></span>
+                                {t('boiling')}
+                            </button>
+
+                            <InputGroup label={lang === 'nl' ? <span>Inlaattemp (<i>T</i><sub>c,in</sub>)</span> : <span>Inlet Temp (<i>T</i><sub>c,in</sub>)</span>} value={inputs.Tc_in} min={-60} max={inputs.Th_in - 1} unit="°C" onChange={(v) => handleInputChange('Tc_in', v)} color="blue" />
+                            <InputGroup label={lang === 'nl' ? <span>Massadebiet (<i>ṁ</i><sub>c</sub>)</span> : <span>Mass Flow (<i>ṁ</i><sub>c</sub>)</span>} value={inputs.mc} min={0.1} max={20} step={0.1} unit="kg/s" onChange={(v) => handleInputChange('mc', v)} color="blue" />
+                            <InputGroup label={lang === 'nl' ? <span>Specifieke warmtecapaciteit (<i>c</i><sub><i>p</i>,c</sub>)</span> : <span>Specific Heat Capacity (<i>c</i><sub><i>p</i>,c</sub>)</span>} value={inputs.Cpc} min={100} max={6000} step={10} unit="J/kgK" onChange={(v) => handleInputChange('Cpc', v)} color="blue" />
+                        </div>
+                        </section>
+
+                        <div className="h-4"></div>
+                    </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 flex flex-col min-w-0 bg-slate-50/50">
+                    
+                    {/* Visualizer Area */}
+                    <div className="h-[250px] shrink-0 p-4 flex flex-col justify-center items-center relative select-none bg-slate-100/50 border-b border-slate-200">
+                        <div className="absolute top-2 left-4 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-medium text-slate-500 border border-slate-200 shadow-sm z-10">
+                            {t('vizTitle')}
+                        </div>
+                        
+                        {inputs.phaseChange !== 'none' && (
+                            <div className="absolute top-2 right-4 bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-bold border border-purple-200 shadow-sm z-10 flex items-center gap-2 animate-pulse">
+                                {inputs.phaseChange === 'hot' ? <span className="w-3 h-3"><Icons.Droplets /></span> : <span className="w-3 h-3"><Icons.Snowflake /></span>}
+                                {t('isIsothermal')}
+                            </div>
+                        )}
+
+                        <div 
+                            className="w-full max-w-3xl h-full relative cursor-crosshair group flex items-center justify-center"
+                            onMouseMove={handleSvgMouseMove}
+                            onMouseLeave={() => setHoverPos(null)}
+                            ref={svgRef}
+                        >
+                            <HeatExchangerVisualizer 
+                                mode={inputs.mode} 
+                                hoverPos={hoverPos} 
+                                L={inputs.L} 
+                                layout={svgLayout}
+                                radii={{ r_in: inputs.r_in, r_out: inputs.r_out }}
+                                hotLoc={inputs.hotLoc}
+                                lang={lang}
+                            />
+                        </div>
+
+                        {hoverPos !== null && currentValues && (
+                        <div className="absolute bottom-2 bg-white/95 backdrop-blur border border-slate-300 shadow-xl rounded-xl p-2 px-4 flex gap-6 z-20 pointer-events-none">
+                            <HoverValue label={t('pos')} value={`${currentValues.x.toFixed(2)} m`} />
+                            <div className="w-px bg-slate-200"></div>
+                            <HoverValue label={t('hot')} value={`${currentValues.Th.toFixed(1)} °C`} color="text-red-600" />
+                            <div className="w-px bg-slate-200"></div>
+                            <HoverValue label={t('cold')} value={`${currentValues.Tc.toFixed(1)} °C`} color="text-blue-600" />
+                        </div>
+                        )}
+                    </div>
+
+                    {/* Graph Area */}
+                    <div className="flex-1 bg-white p-6 flex flex-col min-h-0 relative">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-lg font-semibold text-slate-700 flex items-center gap-2">
+                            {t('graphTitle')}
+                            </h3>
+                            
+                            <div className="flex gap-2">
+                                {/* Graph Type Toggles */}
+                                <div className="flex bg-slate-100 rounded-md p-0.5 border border-slate-200">
+                                    <button 
+                                        onClick={() => setGraphMode('Tx')}
+                                        className={`px-3 py-1 text-xs font-medium rounded flex items-center gap-1 ${graphMode === 'Tx' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        <span className="w-3 h-3"><Icons.ChartLine /></span>
+                                        {t('plotTx')}
+                                    </button>
+                                    <button 
+                                        onClick={() => setGraphMode('TQ')}
+                                        className={`px-3 py-1 text-xs font-medium rounded flex items-center gap-1 ${graphMode === 'TQ' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                    >
+                                        <span className="w-3 h-3"><Icons.ChartArea /></span>
+                                        {t('plotTQ')}
+                                    </button>
+                                </div>
+
+                                <button 
+                                    onClick={downloadCSV}
+                                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
+                                >
+                                    <span className="w-3.5 h-3.5"><Icons.Download /></span>
+                                    {t('download')}
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div className="flex-1 min-h-0 w-full relative">
+                            {/* CUSTOM SVG CHART */}
+                            {/* xKey bepaalt of we x (Lengte) of q (Warmte) plotten */}
+                            <SimpleLineChart data={simulationResults.data} hoverPos={hoverPos} xKey={graphMode === 'Tx' ? 'x' : 'q'} />
+                            
+                            {/* Custom Legend */}
+                            <div className="absolute top-0 right-0 flex gap-4 text-xs font-bold">
+                                <div className="flex items-center gap-1 text-red-500">
+                                    <div className="w-3 h-1 bg-red-500 rounded"></div> {t('hotStream')}
+                                </div>
+                                <div className="flex items-center gap-1 text-blue-500">
+                                    <div className="w-3 h-1 bg-blue-500 rounded"></div> {t('coldStream')}
+                                </div>
+                            </div>
+                            
+                            {/* Axis Labels Overlay */}
+                            <div className="absolute bottom-[-5px] w-full text-center text-xs text-slate-500">
+                                {graphMode === 'Tx' ? t('xAxis') : t('xAxisQ')}
+                            </div>
+                            <div className="absolute left-[-35px] top-1/2 -rotate-90 text-xs text-slate-500">{t('yAxis')}</div>
+                        </div>
+                    </div>
+
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // ... (SectionHeader, HoverValue, InputGroup, HeatExchangerVisualizer blijven hetzelfde als in vorige versie) ...
+    // Voor de volledigheid en omdat ik het bestand niet mag afkorten, voeg ik ze hier opnieuw toe:
+
+    const SectionHeader = ({ color, title }) => {
+        const colors = {
+            slate: "bg-slate-400 border-slate-100",
+            red: "bg-red-500 border-red-100",
+            blue: "bg-blue-500 border-blue-100"
+        };
+        const colorKey = color || 'slate';
+        const colorClass = colors[colorKey];
+        const textColor = color === 'slate' ? 'text-slate-400' : (color === 'red' ? 'text-red-500' : 'text-blue-500');
+        const borderColor = color === 'slate' ? 'border-slate-200' : (color === 'red' ? 'border-red-100' : 'border-blue-100');
+        
+        return (
+            <h3 className={`text-sm font-bold ${textColor} uppercase tracking-wider mb-4 border-b ${borderColor} pb-2 flex items-center gap-2`}>
+                <span className={`w-2 h-2 rounded-full ${colorClass.split(' ')[0]}`}></span> {title}
+            </h3>
+        );
+    }
+
+    const HoverValue = ({ label, value, color = "text-slate-700" }) => (
+        <div className="text-center">
+            <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">{label}</div>
+            <div className={`text-base font-mono font-bold ${color}`}>{value}</div>
+        </div>
+    );
+
+    const InputGroup = ({ label, value, unit, onChange, color = "slate", step = 1, min = 0, max = 100 }) => {
+        const borderColor = {
+            slate: "focus:border-slate-500",
+            red: "focus:border-red-500",
+            blue: "focus:border-blue-500"
+        }[color];
+        
+        const sliderColor = {
+            slate: "accent-slate-500",
+            red: "accent-red-500",
+            blue: "accent-blue-500"
+        }[color];
+
+        return (
+            <div className="flex flex-col gap-1.5">
+                <div className="flex justify-between items-center">
+                    <label className="text-xs font-medium text-slate-500 truncate">{label}</label>
+                </div>
+                
+                <div className="flex rounded-md shadow-sm h-8">
+                    <input 
+                        type="number" 
+                        step={step}
+                        min={min}
+                        max={max}
+                        value={value} 
+                        onChange={(e) => onChange(e.target.value)}
+                        className={`block w-full rounded-l-md border-slate-300 py-1 pl-3 text-sm leading-6 text-slate-900 focus:ring-0 ${borderColor} border placeholder:text-slate-400`}
+                    />
+                    <span className="inline-flex items-center rounded-r-md border border-l-0 border-slate-300 bg-slate-50 px-2 text-xs text-slate-500 font-medium min-w-[2.5rem] justify-center">
+                        {unit}
+                    </span>
+                </div>
+                
+                <div className="px-1 flex items-center gap-2">
+                    <input 
+                        type="range"
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={value}
+                        onChange={(e) => onChange(e.target.value)}
+                        className={`flex-1 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer ${sliderColor}`}
+                    />
+                </div>
+            </div>
+        );
+    }
+
+    const HeatExchangerVisualizer = ({ mode, hoverPos, L, layout, radii, hotLoc, lang }) => {
+        const { viewBoxW, viewBoxH, paddingX } = layout;
+        
+        const scale = 200; 
+        const pipeOuterRad = Math.min(Math.max(radii.r_out * scale, 4), 12); 
+        const pipeInnerRad = Math.min(Math.max(radii.r_in * scale, 2), pipeOuterRad - 2);
+        const pipeOuterH = pipeOuterRad * 2;
+        const pipeInnerH = pipeInnerRad * 2;
+        const nozzleW = 6;
+        const nozzleH = 8;
+        const startX = paddingX;
+        const endX = viewBoxW - paddingX;
+        const tubeW = endX - startX;
+        const centerY = viewBoxH / 2;
+        
+        const innerColor = hotLoc === 'inner' ? "#ef4444" : "#3b82f6"; 
+        const outerColor = hotLoc === 'inner' ? "#3b82f6" : "#ef4444"; 
+        
+        const innerFill = hotLoc === 'inner' ? "url(#grad-inner-hot)" : "url(#grad-inner-cold)";
+        const outerOpacity = 0.15;
+
+        const t = (key) => {
+            const dict = {
+                warm: { nl: 'Warm', en: 'Hot' },
+                cold: { nl: 'Koud', en: 'Cold' },
+                in: { nl: 'In', en: 'In' },
+                out: { nl: 'Uit', en: 'Out' }
+            };
+            return dict[key][lang] || dict[key]['nl'];
+        };
+
+        const labelInnerIn = hotLoc === 'inner' ? `${t('warm')} ${t('in')}` : `${t('cold')} ${t('in')}`;
+        const labelInnerOut = hotLoc === 'inner' ? `${t('warm')} ${t('out')}` : `${t('cold')} ${t('out')}`;
+        const labelOuterIn = hotLoc === 'inner' ? `${t('cold')} ${t('in')}` : `${t('warm')} ${t('in')}`;
+        const labelOuterOut = hotLoc === 'inner' ? `${t('cold')} ${t('out')}` : `${t('warm')} ${t('out')}`;
+
+        return (
+            <svg width="100%" height="100%" viewBox={`0 0 ${viewBoxW} ${viewBoxH}`} preserveAspectRatio="xMidYMid meet" className="overflow-visible">
+                <defs>
+                    <marker id="v-arrow-red" markerWidth="3" markerHeight="3" refX="2" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 L0,0" fill="#ef4444" /></marker>
+                    <marker id="v-arrow-blue" markerWidth="3" markerHeight="3" refX="2" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 L0,0" fill="#3b82f6" /></marker>
+                    <linearGradient id="grad-shell" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#e2e8f0" /><stop offset="50%" stopColor="#f8fafc" /><stop offset="100%" stopColor="#cbd5e1" /></linearGradient>
+                    <linearGradient id="grad-inner-hot" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#fecaca" /><stop offset="40%" stopColor="#fee2e2" /><stop offset="100%" stopColor="#f87171" /></linearGradient>
+                    <linearGradient id="grad-inner-cold" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#bfdbfe" /><stop offset="40%" stopColor="#dbeafe" /><stop offset="100%" stopColor="#60a5fa" /></linearGradient>
+                </defs>
+                
+                <rect x={startX + 4} y={centerY - pipeOuterH/2 - nozzleH} width={nozzleW} height={nozzleH + 2} fill="url(#grad-shell)" stroke="#94a3b8" strokeWidth="0.5" />
+                <rect x={endX - 4 - nozzleW} y={centerY + pipeOuterH/2 - 2} width={nozzleW} height={nozzleH + 2} fill="url(#grad-shell)" stroke="#94a3b8" strokeWidth="0.5" />
+                <rect x={startX} y={centerY - pipeOuterH/2} width={tubeW} height={pipeOuterH} rx={2} fill="url(#grad-shell)" stroke="#64748b" strokeWidth="1" />
+                <rect x={startX + 1} y={centerY - pipeOuterH/2 + 1} width={tubeW - 2} height={pipeOuterH - 2} fill={outerColor} opacity={outerOpacity} />
+                <rect x={startX - 3} y={centerY - pipeInnerH/2} width={tubeW + 6} height={pipeInnerH} fill={innerFill} stroke={innerColor} strokeWidth="0.5" />
+                
+                <g className="fill-current" style={{ color: innerColor }}>
+                    <line x1={startX - 10} y1={centerY} x2={startX - 4} y2={centerY} stroke={innerColor} strokeWidth="0.8" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'red' : 'blue'})`} />
+                    <line x1={endX + 4} y1={centerY} x2={endX + 10} y2={centerY} stroke={innerColor} strokeWidth="0.8" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'red' : 'blue'})`} />
+                    <line x1={startX + 5} y1={centerY} x2={endX - 5} y2={centerY} stroke={innerColor} strokeWidth="0.4" strokeDasharray="3 2" opacity="0.6" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'red' : 'blue'})`} />
+                    <text x={startX - 10} y={centerY + 4} textAnchor="end" fontSize="3" fontWeight="bold" fill={innerColor}>{labelInnerIn}</text>
+                    <text x={endX + 10} y={centerY + 4} textAnchor="start" fontSize="3" fontWeight="bold" fill={innerColor}>{labelInnerOut}</text>
+                </g>
+
+                <g className="fill-current" style={{ color: outerColor }}>
+                    {mode === 'parallel' ? (
+                        <>
+                            <line x1={startX + 4 + nozzleW/2} y1={centerY - pipeOuterH/2 - nozzleH - 4} x2={startX + 4 + nozzleW/2} y2={centerY - pipeOuterH/2 - nozzleH + 2} stroke={outerColor} strokeWidth="0.8" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} />
+                            <line x1={endX - 4 - nozzleW/2} y1={centerY + pipeOuterH/2 + nozzleH} x2={endX - 4 - nozzleW/2} y2={centerY + pipeOuterH/2 + nozzleH + 6} stroke={outerColor} strokeWidth="0.8" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} />
+                            <text x={startX + 4 + nozzleW/2} y={centerY - pipeOuterH/2 - nozzleH - 6} textAnchor="middle" fontSize="3" fontWeight="bold" fill={outerColor}>{labelOuterIn}</text>
+                            <text x={endX - 4 - nozzleW/2} y={centerY + pipeOuterH/2 + nozzleH + 9} textAnchor="middle" fontSize="3" fontWeight="bold" fill={outerColor}>{labelOuterOut}</text>
+                            <path d={`M${startX + 6} ${centerY - pipeInnerH/2 - 2} Q ${startX + 12} ${centerY - pipeInnerH/2 - 2} ${startX + 16} ${centerY - pipeInnerH/2 - 2}`} stroke={outerColor} strokeWidth="0.4" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} fill="none" opacity="0.6" />
+                            <path d={`M${endX - 16} ${centerY + pipeInnerH/2 + 2} Q ${endX - 12} ${centerY + pipeInnerH/2 + 2} ${endX - 6} ${centerY + pipeInnerH/2 + 2}`} stroke={outerColor} strokeWidth="0.4" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} fill="none" opacity="0.6" />
+                        </>
+                    ) : (
+                        <>
+                            <line x1={endX - 4 - nozzleW/2} y1={centerY + pipeOuterH/2 + nozzleH + 6} x2={endX - 4 - nozzleW/2} y2={centerY + pipeOuterH/2 + nozzleH} stroke={outerColor} strokeWidth="0.8" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} />
+                            <line x1={startX + 4 + nozzleW/2} y1={centerY - pipeOuterH/2 - nozzleH} x2={startX + 4 + nozzleW/2} y2={centerY - pipeOuterH/2 - nozzleH - 6} stroke={outerColor} strokeWidth="0.8" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} />
+                            <text x={endX - 4 - nozzleW/2} y={centerY + pipeOuterH/2 + nozzleH + 9} textAnchor="middle" fontSize="3" fontWeight="bold" fill={outerColor}>{labelOuterIn}</text>
+                            <text x={startX + 4 + nozzleW/2} y={centerY - pipeOuterH/2 - nozzleH - 6} textAnchor="middle" fontSize="3" fontWeight="bold" fill={outerColor}>{labelOuterOut}</text>
+                            <path d={`M${endX - 6} ${centerY + pipeInnerH/2 + 2} Q ${endX - 12} ${centerY + pipeInnerH/2 + 2} ${endX - 16} ${centerY + pipeInnerH/2 + 2}`} stroke={outerColor} strokeWidth="0.4" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} fill="none" opacity="0.6" />
+                            <path d={`M${startX + 16} ${centerY - pipeInnerH/2 - 2} Q ${startX + 12} ${centerY - pipeInnerH/2 - 2} ${startX + 6} ${centerY - pipeInnerH/2 - 2}`} stroke={outerColor} strokeWidth="0.4" markerEnd={`url(#v-arrow-${hotLoc === 'inner' ? 'blue' : 'red'})`} fill="none" opacity="0.6" />
+                        </>
+                    )}
+                </g>
+
+                {hoverPos !== null && (
+                    <g>
+                        <line x1={hoverPos * (tubeW / L) + startX} y1={0} x2={hoverPos * (tubeW / L) + startX} y2={viewBoxH} stroke="#475569" strokeWidth="0.4" strokeDasharray="2 1" />
+                        <circle cx={hoverPos * (tubeW / L) + startX} cy={centerY} r="1.5" fill={innerColor} stroke="white" strokeWidth="0.5" />
+                        <circle cx={hoverPos * (tubeW / L) + startX} cy={centerY - pipeInnerH/2 - 2} r="1.5" fill={outerColor} stroke="white" strokeWidth="0.5" />
+                    </g>
+                )}
+            </svg>
+        );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<HeatExchangerApp />);
+</script>
+
+</body>
+</html>

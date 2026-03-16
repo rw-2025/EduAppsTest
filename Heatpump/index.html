@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industriële Warmtepompsimulator</title>
+    
+    <!-- Babel voor JSX transformatie in de browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS voor styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Import Map: Vertelt de browser waar modules te vinden zijn -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+      }
+    }
+    </script>
+</head>
+<body class="bg-slate-100">
+    <div id="root"></div>
+
+    <!-- Type="text/babel" zorgt dat Babel dit script verwerkt -->
+    <!-- data-type="module" zorgt dat we imports kunnen gebruiken -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import ReactDOM from 'react-dom/client';
+        import { Wind, Waves, ArrowRight, Thermometer, Activity, Zap, Info, Droplets, CloudFog, Factory, FlaskConical, Globe } from 'lucide-react';
+
+        const HeatPumpApp = () => {
+          // State variables
+          const [language, setLanguage] = useState('nl'); // 'nl' or 'en'
+          const [sourceTemp, setSourceTemp] = useState(40);
+          const [targetTemp, setTargetTemp] = useState(90);
+          const [powerInput, setPowerInput] = useState(50);
+          const [selectedComponent, setSelectedComponent] = useState(null);
+          const [refrigerant, setRefrigerant] = useState('R717');
+
+          // Safety check: Target must be higher than Source
+          useEffect(() => {
+            if (targetTemp <= sourceTemp + 10) {
+              setTargetTemp(sourceTemp + 10);
+            }
+          }, [sourceTemp, targetTemp]);
+
+          // Refrigerant Efficiency Logic (Simplified for education)
+          const getRefrigerantEfficiency = (type) => {
+            switch(type) {
+              case 'R717': return 1.00; // Ammonia (Reference)
+              case 'R600': return 0.98; // Butane
+              case 'R601': return 0.96; // Pentane
+              case 'R744': return 0.85; // CO2 (often lower efficiency in simple subcritical cycles)
+              default: return 1.00;
+            }
+          };
+
+          // Calculations (Thermodynamics)
+          const T_cold_K = sourceTemp + 273.15;
+          const T_hot_K = targetTemp + 273.15;
+          const copCarnot = T_hot_K / (T_hot_K - T_cold_K);
+          
+          // System efficiency depends on machine AND refrigerant properties
+          const baseEfficiency = 0.50; 
+          const refrigerantFactor = getRefrigerantEfficiency(refrigerant);
+          const systemEfficiency = baseEfficiency * refrigerantFactor;
+
+          const realCOP = Math.max(1, (copCarnot * systemEfficiency)).toFixed(2);
+          const heatOutput = (powerInput * realCOP).toFixed(0);
+          const energyExtracted = (heatOutput - powerInput).toFixed(0);
+          const gasSaved = (heatOutput / 8.8).toFixed(1); 
+
+          // Translations Object
+          const t = {
+            nl: {
+              title: "Industriële Warmtepompsimulator",
+              subtitle: "Unit Operations & Duurzame Procestechniek",
+              module: "Module: Industrial Production and Energy",
+              topic: "Restwarmtevalorisatie",
+              processConditions: "Procescondities",
+              sourceLabel: "Restwarmte In",
+              sourceLow: "10°C (Koelwater)",
+              sourceHigh: "80°C (Condensaat)",
+              targetLabel: "Processtroom Uit",
+              targetLow: "60°C (Verwarming)",
+              targetHigh: "150°C (LP Stoom)",
+              powerLabel: "Elektrisch Vermogen",
+              refrigerantLabel: "Industrieel Koudemiddel",
+              energyBalance: "Energiebalans",
+              copLabel: "COP (Prestatie)",
+              maxLabel: "Theoretisch Max",
+              savingsLabel: "Gasbesparing",
+              savingsUnit: "m³/uur eq.",
+              powerInLabel: "Opgenomen Vermogen",
+              heatOutLabel: "Warmteproductie",
+              recoveredLabel: "Teruggewonnen Warmte",
+              tipTitle: "Procestip:",
+              tipText: "Bij een 'High Temperature Heat Pump' (HTHP) proberen we de temperatuur-lift (ΔT) klein te houden voor maximale COP. Ideaal voor het 'bouncen' van warmte over de pinch.",
+              pfdTitle: "Process Flow Diagram (PFD)",
+              interactive: "INTERACTIEF",
+              selectPrompt: "Selecteer een Process Unit (101-104) voor details over de unit operation.",
+              chemContext: "Process Engineering Context:",
+              units: {
+                101: { title: "Unit 101: Verdamper", input: "Input: Reststroom" },
+                102: { title: "Unit 102: Compressor", note: "P-ratio verhoging" },
+                103: { title: "Unit 103: Condensor", output: "Output: Proces" },
+                104: { title: "Unit 104: Expansie", note: "Isenthalpische reductie" }
+              },
+              refrigerants: {
+                r717: "R717 (Ammoniak) - Standaard Industrie",
+                r600: "R600 (Butaan) - Hoge Temperatuur",
+                r601: "R601 (Pentaan) - Hoge Temp (Restwarmte)",
+                r744: "R744 (CO2) - Transkritisch (Drogen)"
+              }
+            },
+            en: {
+              title: "Industrial Heat Pump Simulator",
+              subtitle: "Unit Operations & Sustainable Process Engineering",
+              module: "Module: Industrial Production and Energy",
+              topic: "Waste Heat Valorization",
+              processConditions: "Process Conditions",
+              sourceLabel: "Waste Heat In",
+              sourceLow: "10°C (Cooling Water)",
+              sourceHigh: "80°C (Condensate)",
+              targetLabel: "Process Stream Out",
+              targetLow: "60°C (Heating)",
+              targetHigh: "150°C (LP Steam)",
+              powerLabel: "Electric Power",
+              refrigerantLabel: "Industrial Refrigerant",
+              energyBalance: "Energy Balance",
+              copLabel: "COP (Performance)",
+              maxLabel: "Theoretical Max",
+              savingsLabel: "Gas Savings",
+              savingsUnit: "m³/hr eq.",
+              powerInLabel: "Power Input",
+              heatOutLabel: "Heat Output",
+              recoveredLabel: "Waste Heat Recovered",
+              tipTitle: "Process Tip:",
+              tipText: "In a 'High Temperature Heat Pump' (HTHP), we try to keep the temperature lift (ΔT) small for maximum COP. Ideal for 'bouncing' heat across the pinch.",
+              pfdTitle: "Process Flow Diagram (PFD)",
+              interactive: "INTERACTIVE",
+              selectPrompt: "Select a Process Unit (101-104) for details on the unit operation.",
+              chemContext: "Process Engineering Context:",
+              units: {
+                101: { title: "Unit 101: Evaporator", input: "Input: Waste Stream" },
+                102: { title: "Unit 102: Compressor", note: "P-ratio increase" },
+                103: { title: "Unit 103: Condenser", output: "Output: Process" },
+                104: { title: "Unit 104: Expansion", note: "Isenthalpic reduction" }
+              },
+              refrigerants: {
+                r717: "R717 (Ammonia) - Standard Industry",
+                r600: "R600 (Butane) - High Temperature",
+                r601: "R601 (Pentane) - High Temp (Waste Heat)",
+                r744: "R744 (CO2) - Transcritical (Drying)"
+              }
+            }
+          };
+
+          // Component Logic with Bilingual Data
+          const componentsData = {
+            evaporator: {
+              icon: <Wind className="w-6 h-6 text-blue-500" />,
+              color: "bg-blue-50 border-blue-400",
+              nl: {
+                title: "1. Verdamper (Unit 101)",
+                role: "Warmte-integratie (Source)",
+                process: "Isobare verdamping van koudemiddel",
+                chem: "Hier wordt laagwaardige restwarmte (waste heat) benut, bijvoorbeeld uit koelwater van een exotherme reactor of topdampen van een kolom. De vloeistof verdampt door energieopname uit deze processtroom.",
+                state: "Laagwaardige Restwarmte IN → Gas UIT"
+              },
+              en: {
+                title: "1. Evaporator (Unit 101)",
+                role: "Heat Integration (Source)",
+                process: "Isobaric evaporation of refrigerant",
+                chem: "Low-grade waste heat is utilized here, for example from the cooling water of an exothermic reactor or top vapors from a column. The liquid refrigerant evaporates by absorbing energy from this process stream.",
+                state: "Low Grade Waste Heat IN → Gas OUT"
+              }
+            },
+            compressor: {
+              icon: <Zap className="w-6 h-6 text-yellow-500" />,
+              color: "bg-yellow-50 border-yellow-400",
+              nl: {
+                title: "2. Industriële Compressor (Unit 102)",
+                role: "Arbeid (Electricity)",
+                process: "Adiabatische compressie (Polytropisch in praktijk)",
+                chem: "In de industrie gebruiken we vaak zuiger-, schroef- of centrifugaalcompressoren. De druk wordt verhoogd om de condensatietemperatuur boven de benodigde procestemperatuur te brengen (de 'lift').",
+                state: <span><i>P</i><sub>laag</sub> → <i>P</i><sub>hoog</sub> + Temperatuurstijging</span>
+              },
+              en: {
+                title: "2. Industrial Compressor (Unit 102)",
+                role: "Work Input (Electricity)",
+                process: "Adiabatic compression (Polytropic in practice)",
+                chem: "In the industry, we often use reciprocating, screw, or centrifugal compressors. The pressure is increased to raise the condensation temperature above the required process temperature (the 'lift').",
+                state: <span><i>P</i><sub>low</sub> → <i>P</i><sub>high</sub> + Temperature Rise</span>
+              }
+            },
+            condenser: {
+              icon: <Waves className="w-6 h-6 text-red-500" />,
+              color: "bg-red-50 border-red-400",
+              nl: {
+                title: "3. De Condensor (Unit 103)",
+                role: "Procesverwarming (Sink)",
+                process: "Isobare condensatie & Latente warmteafgifte",
+                chem: "De nuttige stap. Het hete gas condenseert tegen een processtroom. Dit kan gebruikt worden om een destillatiekolom (reboiler) te verwarmen, voedingswater voor te verwarmen of LP-stoom te genereren.",
+                state: "Hoogwaardige Proceswarmte UIT"
+              },
+              en: {
+                title: "3. Condenser (Unit 103)",
+                role: "Process Heating (Sink)",
+                process: "Isobaric condensation & Latent heat release",
+                chem: "The useful step. The hot gas condenses against a process stream. This can be used to heat a distillation column (reboiler), preheat feed water, or generate LP steam.",
+                state: "High Grade Process Heat OUT"
+              }
+            },
+            expansion: {
+              icon: <Activity className="w-6 h-6 text-purple-500" />,
+              color: "bg-purple-50 border-purple-400",
+              nl: {
+                title: "4. Expansieventiel (Unit 104)",
+                role: "Drukverlaging (Reset cycle)",
+                process: "Isenthalpische expansie",
+                chem: "De cyclus wordt gesloten. De vloeistof wordt geëxpandeerd naar de verdampingsdruk. Hierbij treedt 'flash evaporation' op. Het mengsel is nu weer koud genoeg om restwarmte op te nemen.",
+                state: "Vloeistof + Flash Gas"
+              },
+              en: {
+                title: "4. Expansion Valve (Unit 104)",
+                role: "Pressure Reduction (Reset cycle)",
+                process: "Isenthalpic expansion",
+                chem: "The cycle is closed. The liquid is expanded to the evaporation pressure. 'Flash evaporation' occurs here. The mixture is now cold enough again to absorb waste heat.",
+                state: "Liquid + Flash Gas"
+              }
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-slate-100 text-slate-800 font-sans p-4 md:p-8">
+              <div className="max-w-6xl mx-auto">
+                
+                {/* Header - Industrial Style with Language Toggle */}
+                <header className="mb-8 border-b border-slate-300 pb-4">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                      <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+                        <Factory className="text-orange-600" />
+                        {t[language].title}
+                      </h1>
+                      <p className="text-slate-600 mt-2 flex items-center gap-2">
+                        <FlaskConical size={16} />
+                        {t[language].subtitle}
+                      </p>
+                    </div>
+                    
+                    <div className="flex flex-col items-end gap-2">
+                      <button 
+                        onClick={() => setLanguage(lang => lang === 'nl' ? 'en' : 'nl')}
+                        className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded shadow-sm text-sm font-medium hover:bg-slate-50 transition-colors"
+                      >
+                        <Globe size={16} className="text-slate-500" />
+                        {language === 'nl' ? 'Switch to English 🇬🇧' : 'Schakel naar Nederlands 🇳🇱'}
+                      </button>
+                      <div className="hidden md:block text-right">
+                        <div className="text-sm font-mono text-slate-500">{t[language].module}</div>
+                        <div className="text-xs text-slate-400">{t[language].topic}</div>
+                      </div>
+                    </div>
+                  </div>
+                </header>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  
+                  {/* Left Column: Process Controls */}
+                  <div className="lg:col-span-1 space-y-6">
+                    
+                    {/* Control Panel */}
+                    <div className="bg-white p-6 rounded-sm shadow-md border-t-4 border-orange-600">
+                      <h2 className="text-lg font-bold mb-4 flex items-center gap-2 uppercase tracking-wider text-slate-700">
+                        <Activity size={18} /> {t[language].processConditions}
+                      </h2>
+                      
+                      <div className="space-y-6">
+                        <div>
+                          <label className="flex justify-between text-sm font-bold mb-2 text-slate-700">
+                            <span><i>T</i><sub>source</sub> ({t[language].sourceLabel})</span>
+                            <span className="text-blue-600 bg-blue-50 px-2 py-1 rounded font-mono">{sourceTemp}°C</span>
+                          </label>
+                          <input 
+                            type="range" min="10" max="80" step="1"
+                            value={sourceTemp} onChange={(e) => setSourceTemp(parseInt(e.target.value))}
+                            className="w-full h-2 bg-slate-200 rounded-none appearance-none cursor-pointer accent-blue-600"
+                          />
+                          <div className="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>{t[language].sourceLow}</span>
+                            <span>{t[language].sourceHigh}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="flex justify-between text-sm font-bold mb-2 text-slate-700">
+                            <span><i>T</i><sub>target</sub> ({t[language].targetLabel})</span>
+                            <span className="text-red-600 bg-red-50 px-2 py-1 rounded font-mono">{targetTemp}°C</span>
+                          </label>
+                          <input 
+                            type="range" min="60" max="150" step="1"
+                            value={targetTemp} onChange={(e) => setTargetTemp(parseInt(e.target.value))}
+                            className="w-full h-2 bg-slate-200 rounded-none appearance-none cursor-pointer accent-red-600"
+                          />
+                          <div className="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>{t[language].targetLow}</span>
+                            <span>{t[language].targetHigh}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="flex justify-between text-sm font-bold mb-2 text-slate-700">
+                            <span>{t[language].powerLabel} (<i>P</i><sub>el</sub>)</span>
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input 
+                              type="number" 
+                              value={powerInput} 
+                              onChange={(e) => setPowerInput(parseInt(e.target.value))}
+                              className="w-full p-2 bg-slate-50 border border-slate-300 font-mono text-sm"
+                            />
+                            <span className="text-sm font-bold text-slate-500">kW</span>
+                          </div>
+                        </div>
+
+                         <div>
+                          <label className="flex justify-between text-sm font-bold mb-2 text-slate-700">
+                            {t[language].refrigerantLabel}
+                          </label>
+                          <select 
+                            value={refrigerant}
+                            onChange={(e) => setRefrigerant(e.target.value)}
+                            className="w-full p-2 bg-slate-50 border border-slate-300 text-sm font-mono"
+                          >
+                            <option value="R717">{t[language].refrigerants.r717}</option>
+                            <option value="R600">{t[language].refrigerants.r600}</option>
+                            <option value="R601">{t[language].refrigerants.r601}</option>
+                            <option value="R744">{t[language].refrigerants.r744}</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* KPI Panel */}
+                    <div className="bg-white p-6 rounded-sm shadow-md border-t-4 border-slate-600">
+                      <h2 className="text-lg font-bold mb-4 text-slate-700 uppercase tracking-wider">{t[language].energyBalance}</h2>
+                      
+                      <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div className="bg-slate-50 p-3 border border-slate-200">
+                          <div className="text-xs text-slate-500 font-bold uppercase">{t[language].copLabel}</div>
+                          <div className={`text-3xl font-mono font-bold ${realCOP > 5 ? 'text-green-600' : realCOP > 3 ? 'text-orange-600' : 'text-red-600'}`}>
+                            {realCOP}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-1">{t[language].maxLabel}: {copCarnot.toFixed(2)}</div>
+                        </div>
+                        <div className="bg-slate-50 p-3 border border-slate-200">
+                          <div className="text-xs text-slate-500 font-bold uppercase">{t[language].savingsLabel}</div>
+                          <div className="text-3xl font-mono font-bold text-green-600">
+                            {gasSaved}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-1">{t[language].savingsUnit}</div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 text-xs font-mono">
+                        <div className="flex justify-between py-2 border-b border-slate-100">
+                          <span>{t[language].powerInLabel} (<i>W</i>):</span>
+                          <span className="text-yellow-700 font-bold">{powerInput} kW</span>
+                        </div>
+                        <div className="flex justify-between py-2 border-b border-slate-100">
+                          <span>{t[language].heatOutLabel} (<i>Q</i><sub>h</sub>):</span>
+                          <span className="text-red-700 font-bold">{heatOutput} kW</span>
+                        </div>
+                        <div className="flex justify-between py-2 border-b border-slate-100">
+                          <span>{t[language].recoveredLabel} (<i>Q</i><sub>c</sub>):</span>
+                          <span className="text-blue-700 font-bold">{energyExtracted} kW</span>
+                        </div>
+                      </div>
+                      
+                      <div className="mt-4 p-3 bg-yellow-50 text-yellow-800 text-xs border border-yellow-200 italic">
+                        <strong>{t[language].tipTitle}</strong> {t[language].tipText}
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Right Column: Visualization */}
+                  <div className="lg:col-span-2 space-y-6">
+                    
+                    {/* Main Interactive Diagram */}
+                    <div className="bg-white p-6 rounded-sm shadow-md border border-slate-200 relative overflow-hidden min-h-[500px] flex flex-col">
+                      <div className="absolute top-0 right-0 left-0 bg-slate-100 p-2 border-b border-slate-200 flex justify-between items-center px-4">
+                        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t[language].pfdTitle}</span>
+                        <span className="bg-blue-600 text-white text-[10px] px-2 py-1 rounded font-bold">{t[language].interactive}</span>
+                      </div>
+
+                      {/* The Cycle Grid */}
+                      <div className="flex-1 grid grid-cols-2 gap-12 relative p-8 mt-6">
+                        
+                        {/* Connecting Pipes (Visual Background) */}
+                        <div className="absolute inset-16 border-[16px] border-slate-100 rounded-[2rem] pointer-events-none"></div>
+                        
+                        {/* 1. Evaporator (Top Left) */}
+                        <div 
+                          onClick={() => setSelectedComponent('evaporator')}
+                          className={`relative z-10 p-4 rounded-lg border-2 cursor-pointer transition-all hover:scale-105 flex flex-col items-center justify-center text-center gap-2 bg-white border-blue-300 hover:border-blue-600 ${selectedComponent === 'evaporator' ? 'ring-2 ring-blue-500 scale-105 shadow-xl' : 'shadow-sm'}`}
+                        >
+                          <div className="bg-blue-100 text-blue-600 p-3 rounded-full">
+                            <Wind size={28} />
+                          </div>
+                          <h3 className="font-bold text-slate-800 text-sm">{t[language].units[101].title}</h3>
+                          <div className="bg-blue-600 text-white px-3 py-1 text-xs font-mono rounded">
+                            <i>Q</i><sub>in</sub>: {energyExtracted} kW
+                          </div>
+                          <span className="text-[10px] text-slate-400 mt-1">{t[language].units[101].input} {sourceTemp}°C</span>
+                        </div>
+
+                        {/* 2. Compressor (Top Right) */}
+                        <div 
+                          onClick={() => setSelectedComponent('compressor')}
+                          className={`relative z-10 p-4 rounded-lg border-2 cursor-pointer transition-all hover:scale-105 flex flex-col items-center justify-center text-center gap-2 bg-white border-yellow-300 hover:border-yellow-600 ${selectedComponent === 'compressor' ? 'ring-2 ring-yellow-500 scale-105 shadow-xl' : 'shadow-sm'}`}
+                        >
+                          <div className="bg-yellow-100 text-yellow-600 p-3 rounded-full">
+                            <Zap size={28} />
+                          </div>
+                          <h3 className="font-bold text-slate-800 text-sm">{t[language].units[102].title}</h3>
+                          <div className="bg-yellow-600 text-white px-3 py-1 text-xs font-mono rounded">
+                            <i>W</i>: {powerInput} kW
+                          </div>
+                          <span className="text-[10px] text-slate-400 mt-1">{t[language].units[102].note}</span>
+
+                          {/* Flow Arrow */}
+                          <div className="absolute -top-4 left-0 right-0 flex justify-center">
+                             <ArrowRight className="text-slate-300 animate-pulse" />
+                          </div>
+                        </div>
+
+                         {/* 4. Expansion (Bottom Left) */}
+                         <div 
+                          onClick={() => setSelectedComponent('expansion')}
+                          className={`relative z-10 p-4 rounded-lg border-2 cursor-pointer transition-all hover:scale-105 flex flex-col items-center justify-center text-center gap-2 bg-white border-purple-300 hover:border-purple-600 ${selectedComponent === 'expansion' ? 'ring-2 ring-purple-500 scale-105 shadow-xl' : 'shadow-sm'}`}
+                        >
+                          <div className="bg-purple-100 text-purple-600 p-3 rounded-full">
+                            <Activity size={28} />
+                          </div>
+                          <h3 className="font-bold text-slate-800 text-sm">{t[language].units[104].title}</h3>
+                          <span className="text-[10px] text-slate-400 mt-1">{t[language].units[104].note}</span>
+                           {/* Flow Arrow */}
+                           <div className="absolute left-0 top-0 bottom-0 flex items-center -ml-6">
+                             <ArrowRight className="text-slate-300 -rotate-90" />
+                          </div>
+                        </div>
+
+                        {/* 3. Condenser (Bottom Right) */}
+                        <div 
+                          onClick={() => setSelectedComponent('condenser')}
+                          className={`relative z-10 p-4 rounded-lg border-2 cursor-pointer transition-all hover:scale-105 flex flex-col items-center justify-center text-center gap-2 bg-white border-red-300 hover:border-red-600 ${selectedComponent === 'condenser' ? 'ring-2 ring-red-500 scale-105 shadow-xl' : 'shadow-sm'}`}
+                        >
+                          <div className="bg-red-100 text-red-600 p-3 rounded-full">
+                            <Waves size={28} />
+                          </div>
+                          <h3 className="font-bold text-slate-800 text-sm">{t[language].units[103].title}</h3>
+                          <div className="bg-red-600 text-white px-3 py-1 text-xs font-mono rounded">
+                            <i>Q</i><sub>out</sub>: {heatOutput} kW
+                          </div>
+                          <span className="text-[10px] text-slate-400 mt-1">{t[language].units[103].output} {targetTemp}°C</span>
+                           {/* Flow Arrow */}
+                           <div className="absolute -bottom-4 left-0 right-0 flex justify-center">
+                             <ArrowRight className="text-slate-300 rotate-180" />
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Info Detail Panel */}
+                      {selectedComponent && (
+                        <div className={`mt-4 p-4 rounded border-l-4 shadow-md animate-in fade-in slide-in-from-bottom-2 duration-200 ${componentsData[selectedComponent].color}`}>
+                          <div className="flex justify-between items-start">
+                            <h3 className="text-md font-bold flex items-center gap-2 text-slate-800">
+                              {componentsData[selectedComponent].icon}
+                              {componentsData[selectedComponent][language].title}
+                            </h3>
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); setSelectedComponent(null); }}
+                              className="text-slate-400 hover:text-slate-600 font-bold"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          
+                          <div className="mt-3 text-sm text-slate-700 leading-relaxed">
+                             <strong className="block text-xs uppercase text-slate-500 mb-1">{t[language].chemContext}</strong>
+                             {componentsData[selectedComponent][language].chem}
+                          </div>
+                          
+                          <div className="mt-3 flex gap-2">
+                             <span className="px-2 py-1 bg-white rounded border border-slate-200 text-xs font-mono text-slate-600">
+                               {componentsData[selectedComponent][language].process}
+                             </span>
+                             <span className="px-2 py-1 bg-white rounded border border-slate-200 text-xs font-mono text-slate-600">
+                               {componentsData[selectedComponent][language].state}
+                             </span>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {!selectedComponent && (
+                        <div className="mt-4 p-3 bg-slate-50 border border-dashed border-slate-300 text-center text-slate-400 text-xs">
+                          {t[language].selectPrompt}
+                        </div>
+                      )}
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<HeatPumpApp />);
+    </script>
+</body>
+</html>

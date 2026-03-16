@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactieve Moody Diagram Trainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom slider styling voor een betere UX */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 1px 1px 1px #000000, 0px 0px 1px #0d0d0d; 
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #d1d5db;
+            border-radius: 1.3px;
+        }
+        .chart-container {
+            position: relative;
+            height: 60vh;
+            width: 100%;
+        }
+        /* Custom number input hide arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex flex-col">
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-water"></i> <span id="appTitle">Moody Meester</span>
+                </h1>
+                <p class="text-blue-100 text-sm hidden md:block" id="appSubtitle">Interactieve tool voor Drukval & Frictiefactoren</p>
+            </div>
+            <!-- Language Switcher -->
+            <div class="bg-blue-700 rounded-lg p-1 flex text-xs font-bold">
+                <button onclick="setLanguage('nl')" id="btn-nl" class="px-3 py-1 rounded bg-white text-blue-800 shadow">NL</button>
+                <button onclick="setLanguage('en')" id="btn-en" class="px-3 py-1 rounded text-blue-200 hover:text-white">EN</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4 max-w-7xl mx-auto w-full flex flex-col lg:flex-row gap-6">
+        
+        <!-- Controls Panel -->
+        <aside class="w-full lg:w-1/3 bg-white p-6 rounded-xl shadow-md border border-gray-200 flex flex-col gap-6">
+            
+            <!-- Mode Switcher -->
+            <div class="bg-gray-100 p-1 rounded-lg flex text-sm font-medium">
+                <button id="modeExplorer" class="flex-1 py-2 rounded-md bg-white text-blue-600 shadow-sm transition-all text-center">
+                    Verkenner
+                </button>
+                <button id="modePractice" class="flex-1 py-2 rounded-md text-gray-500 hover:text-gray-700 transition-all text-center">
+                    Oefenen
+                </button>
+            </div>
+
+            <!-- Practice Question Box (Hidden by default) -->
+            <div id="practiceQuestionBox" class="hidden bg-orange-50 border border-orange-200 rounded-lg p-4 animate-fade-in">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="font-bold text-orange-800"><i class="fa-solid fa-clipboard-question mr-1"></i> <span id="lblProblem">Opgave</span></h3>
+                    <button onclick="generateProblem()" class="text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded hover:bg-orange-300 transition">
+                        <i class="fa-solid fa-rotate"></i> <span id="btnNew">Nieuw</span>
+                    </button>
+                </div>
+                <p class="text-sm text-orange-900 mb-2" id="lblDetermine">Bepaal de frictiefactor ($f$) voor:</p>
+                <div class="space-y-1 font-mono text-sm bg-white/50 p-2 rounded border border-orange-100">
+                    <div class="flex justify-between">
+                        <span>Re =</span>
+                        <span id="targetRe" class="font-bold">?</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>&epsilon;/D =</span>
+                        <span id="targetEd" class="font-bold">?</span>
+                    </div>
+                </div>
+                <p class="text-xs text-orange-700 mt-2 italic" id="lblTip">Tip: Gebruik de sliders hieronder om het punt te vinden.</p>
+            </div>
+
+            <div class="border-b pb-2">
+                <h2 class="text-xl font-semibold mb-2 text-gray-700" id="lblInputParams">Invoer Parameters</h2>
+            </div>
+
+            <!-- Reynolds Slider -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1" id="lblRe">
+                    Reynoldsgetal (Re)
+                </label>
+                <div class="flex items-center gap-2 mb-2">
+                    <input type="number" id="reInput" class="w-full p-2 border rounded text-right font-mono text-blue-600 font-bold" value="10000">
+                    <span class="text-gray-400 text-xs">[-]</span>
+                </div>
+                <input type="range" id="reSlider" min="2.0" max="8.0" step="0.01" value="4.0" class="w-full">
+                <div class="flex justify-between text-xs text-gray-400 mt-1">
+                    <span>10²</span>
+                    <span>10⁸</span>
+                </div>
+            </div>
+
+            <!-- Roughness Slider -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1" id="lblEd">
+                    Relatieve Ruwheid (<i>&epsilon;/D</i>)
+                </label>
+                <div class="flex items-center gap-2 mb-2">
+                    <input type="number" id="edInput" class="w-full p-2 border rounded text-right font-mono text-green-600 font-bold" value="0.002" step="0.0001">
+                    <span class="text-gray-400 text-xs">[-]</span>
+                </div>
+                <input type="range" id="edSlider" min="-5" max="-1.3" step="0.01" value="-2.7" class="w-full">
+                <div class="flex justify-between text-xs text-gray-400 mt-1" id="lblRoughnessScale">
+                    <span>Glad (10⁻⁵)</span>
+                    <span>Ruw (0.05)</span>
+                </div>
+            </div>
+
+            <!-- Stromingsregime Indicator -->
+            <div class="bg-gray-100 p-4 rounded-lg">
+                <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2" id="lblFlowRegime">Stromingsregime</h3>
+                <div id="regimeBadge" class="inline-block px-3 py-1 rounded-full text-sm font-bold bg-gray-300 text-gray-600">
+                    Onbepaald
+                </div>
+                <p id="regimeDesc" class="text-xs text-gray-500 mt-2">
+                    Pas Re aan om het regime te zien.
+                </p>
+            </div>
+
+            <!-- Resultaten Box (Changes based on mode) -->
+            <div id="resultBox" class="bg-blue-50 p-4 rounded-lg border border-blue-100 transition-all duration-300">
+                
+                <!-- Explorer Mode Content -->
+                <div id="explorerResultContent">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-sm font-semibold text-blue-800 tracking-wider"><span id="lblResult">Resultaat</span> (<i>f</i>)</h3>
+                        <button id="toggleResult" class="text-xs bg-white border border-blue-200 px-2 py-1 rounded hover:bg-blue-100 transition">
+                            <i class="fa-solid fa-eye-slash"></i> <span id="btnHide">Verberg</span>
+                        </button>
+                    </div>
+                    <div id="resultContainer" class="text-center">
+                        <span class="text-3xl font-bold text-blue-600 font-mono" id="frictionFactorDisplay">0.0305</span>
+                        <p class="text-xs text-blue-400 mt-1" id="lblDarcy">Darcy-Weisbach frictiefactor</p>
+                    </div>
+                    <div id="hiddenResult" class="hidden text-center py-2">
+                        <span class="text-lg font-bold text-gray-400 italic">???</span>
+                    </div>
+                </div>
+
+                <!-- Practice Mode Content -->
+                <div id="practiceResultContent" class="hidden">
+                    <h3 class="text-sm font-semibold text-blue-800 tracking-wider mb-2"><span id="lblYourAnswer">Jouw Antwoord</span> (<i>f</i>)</h3>
+                    <div class="flex gap-2 mb-2">
+                        <input type="number" id="studentAnswer" placeholder="0.0..." step="0.0001" class="flex-1 p-2 border border-blue-300 rounded text-center font-mono font-bold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="checkAnswer()" class="bg-blue-600 text-white px-4 py-2 rounded font-semibold hover:bg-blue-700 transition shadow">
+                            Check
+                        </button>
+                    </div>
+                    <div id="feedbackContainer" class="text-center min-h-[1.5em] text-sm font-medium"></div>
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- Chart Panel -->
+        <section class="w-full lg:w-2/3 bg-white p-4 rounded-xl shadow-md border border-gray-200 flex flex-col">
+            <div class="chart-container relative w-full h-full flex-grow">
+                <canvas id="moodyChart"></canvas>
+            </div>
+            <div class="mt-4 text-xs text-center text-gray-400" id="lblFooterNote">
+                Gebruikt de Colebrook-White benadering (Haaland) voor turbulente stroming en <i>f</i> = 64/Re voor laminair.
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Translations ---
+        const translations = {
+            nl: {
+                appTitle: "Moody Meester",
+                appSubtitle: "Interactieve tool voor Drukval & Frictiefactoren",
+                modeExplorer: "Verkenner",
+                modePractice: "Oefenen",
+                lblProblem: "Opgave",
+                btnNew: "Nieuw",
+                lblDetermine: "Bepaal de frictiefactor ($f$) voor:",
+                lblTip: "Tip: Gebruik de sliders hieronder om het punt te vinden.",
+                lblInputParams: "Invoer Parameters",
+                lblRe: "Reynoldsgetal (Re)",
+                lblEd: "Relatieve Ruwheid (<i>&epsilon;/D</i>)",
+                lblRoughnessScale: "<span>Glad (10⁻⁵)</span><span>Ruw (0.05)</span>",
+                lblFlowRegime: "Stromingsregime",
+                lblResult: "Resultaat",
+                btnHide: "Verberg",
+                btnShow: "Toon",
+                lblDarcy: "Darcy-Weisbach frictiefactor",
+                lblYourAnswer: "Jouw Antwoord",
+                lblFooterNote: "Gebruikt de Colebrook-White benadering (Haaland) voor turbulente stroming en <i>f</i> = 64/Re voor laminair.",
+                // Dynamic strings
+                laminar: "Laminair",
+                transition: "Overgang",
+                turbulent: "Turbulent",
+                fullyTurbulent: "Volledig Turbulent",
+                descLaminar: "Re < 2000. Stroming is netjes geordend. Ruwheid maakt niet uit (<i>f</i> = 64/Re).",
+                descTransition: "2000 < Re < 4000. Stroming is onstabiel. Het gedrag wisselt tussen laminair en turbulent.",
+                descTurbulent: "Turbulent. <i>f</i> hangt af van zowel Re als ruwheid.",
+                descFullyTurbulent: "Volledig Turbulent. <i>f</i> hangt bijna alleen af van ruwheid, niet van Re.",
+                chartX: "Reynoldsgetal (Re)",
+                chartY: "Wrijvingsfactor (f)",
+                chartEd: "Relatieve Ruwheid (ε/D)",
+                chartTooltip: "Gebruik de assen om af te lezen",
+                chartYourPoint: "Jouw Punt",
+                chartCurrentRoughness: "Huidige Ruwheid",
+                feedbackEmpty: "Vul eerst een getal in.",
+                feedbackGood: "Goed! (Exact: ",
+                feedbackBad: "Helaas. Het was ",
+                feedbackRetry: ". Probeer nog eens!"
+            },
+            en: {
+                appTitle: "Moody Master",
+                appSubtitle: "Interactive tool for Pressure Drop & Friction Factors",
+                modeExplorer: "Explorer",
+                modePractice: "Practice",
+                lblProblem: "Problem",
+                btnNew: "New",
+                lblDetermine: "Determine friction factor ($f$) for:",
+                lblTip: "Tip: Use the sliders below to find the point.",
+                lblInputParams: "Input Parameters",
+                lblRe: "Reynolds Number (Re)",
+                lblEd: "Relative Roughness (<i>&epsilon;/D</i>)",
+                lblRoughnessScale: "<span>Smooth (10⁻⁵)</span><span>Rough (0.05)</span>",
+                lblFlowRegime: "Flow Regime",
+                lblResult: "Result",
+                btnHide: "Hide",
+                btnShow: "Show",
+                lblDarcy: "Darcy-Weisbach friction factor",
+                lblYourAnswer: "Your Answer",
+                lblFooterNote: "Uses Colebrook-White approximation (Haaland) for turbulent flow and <i>f</i> = 64/Re for laminar.",
+                // Dynamic strings
+                laminar: "Laminar",
+                transition: "Transition",
+                turbulent: "Turbulent",
+                fullyTurbulent: "Fully Turbulent",
+                descLaminar: "Re < 2000. Flow is orderly. Roughness does not matter (<i>f</i> = 64/Re).",
+                descTransition: "2000 < Re < 4000. Flow is unstable. Behavior fluctuates between laminar and turbulent.",
+                descTurbulent: "Turbulent. <i>f</i> depends on both Re and roughness.",
+                descFullyTurbulent: "Fully Turbulent. <i>f</i> depends almost only on roughness, not Re.",
+                chartX: "Reynolds Number (Re)",
+                chartY: "Friction Factor (f)",
+                chartEd: "Relative Roughness (ε/D)",
+                chartTooltip: "Use axes to read value",
+                chartYourPoint: "Your Point",
+                chartCurrentRoughness: "Current Roughness",
+                feedbackEmpty: "Please enter a number first.",
+                feedbackGood: "Correct! (Exact: ",
+                feedbackBad: "Incorrect. It was ",
+                feedbackRetry: ". Try again!"
+            }
+        };
+
+        let currentLang = 'nl';
+        let isPracticeMode = false;
+        let currentProblem = null;
+        let resultHidden = false;
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            
+            // Update Toggle Buttons
+            document.getElementById('btn-nl').className = lang === 'nl' ? "px-3 py-1 rounded bg-white text-blue-800 shadow" : "px-3 py-1 rounded text-blue-200 hover:text-white";
+            document.getElementById('btn-en').className = lang === 'en' ? "px-3 py-1 rounded bg-white text-blue-800 shadow" : "px-3 py-1 rounded text-blue-200 hover:text-white";
+
+            // Update Static Text
+            const t = translations[lang];
+            const ids = [
+                'appTitle', 'appSubtitle', 'modeExplorer', 'modePractice', 
+                'lblProblem', 'btnNew', 'lblDetermine', 'lblTip', 
+                'lblInputParams', 'lblRe', 'lblEd', 'lblRoughnessScale', 
+                'lblFlowRegime', 'lblResult', 'lblDarcy', 
+                'lblYourAnswer', 'lblFooterNote'
+            ];
+            
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.innerHTML = t[id];
+            });
+
+            // Update Hide/Show Button state text
+            const toggleBtnIcon = resultHidden ? '<i class="fa-solid fa-eye"></i> ' : '<i class="fa-solid fa-eye-slash"></i> ';
+            document.getElementById('toggleResult').innerHTML = toggleBtnIcon + (resultHidden ? t.btnShow : t.btnHide);
+
+            // Update Chart Texts
+            if (moodyChart) {
+                moodyChart.options.scales.x.title.text = t.chartX;
+                moodyChart.options.scales.y.title.text = t.chartY;
+                moodyChart.data.datasets[moodyChart.data.datasets.length - 2].label = t.chartYourPoint;
+                updateUI(); // Trigger update to refresh chart logic and dataset labels
+            }
+        }
+
+        // --- Physics Constants & Functions ---
+        
+        function calculateHaaland(re, ed) {
+            const term = Math.pow(ed / 3.7, 1.11) + (6.9 / re);
+            const invSqrtF = -1.8 * Math.log10(term);
+            return Math.pow(1 / invSqrtF, 2);
+        }
+
+        function calculateLaminar(re) {
+            return 64 / re;
+        }
+
+        function getFrictionFactor(re, ed) {
+            if (re < 2000) {
+                return calculateLaminar(re);
+            } else if (re > 4000) {
+                return calculateHaaland(re, ed);
+            } else {
+                const f2000 = calculateLaminar(2000);
+                const f4000 = calculateHaaland(4000, ed);
+                const ratio = (re - 2000) / 2000;
+                return f2000 + (f4000 - f2000) * ratio;
+            }
+        }
+
+        // --- Data Generation for Chart ---
+
+        const roughnessValues = [0.05, 0.04, 0.03, 0.02, 0.015, 0.01, 0.008, 0.006, 0.004, 0.002, 0.001, 0.0004, 0.0002, 0.0001, 0.00005, 0.00001];
+        
+        const rePoints = [];
+        for (let i = 2.0; i <= 8.0; i += 0.1) {
+            rePoints.push(Math.pow(10, i));
+        }
+
+        const datasets = [];
+
+        // 1. Laminar Line
+        const laminarData = [];
+        for(let re of rePoints) {
+            if(re <= 2300) laminarData.push({x: re, y: calculateLaminar(re)});
+        }
+        datasets.push({
+            label: 'Laminair (64/Re)',
+            data: laminarData,
+            borderColor: '#9ca3af', 
+            borderWidth: 2,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false,
+            tension: 0,
+            isRoughnessLine: false
+        });
+
+        // 2. Turbulent Lines
+        roughnessValues.forEach(ed => {
+            const data = [];
+            for(let re of rePoints) {
+                if(re >= 3000) { 
+                    data.push({x: re, y: calculateHaaland(re, ed)});
+                }
+            }
+            datasets.push({
+                label: `${ed}`, 
+                data: data,
+                borderColor: '#e5e7eb', 
+                borderWidth: 1,
+                pointRadius: 0,
+                fill: false,
+                tension: 0.4,
+                isRoughnessLine: true 
+            });
+        });
+
+        // 3. User Active Point
+        datasets.push({
+            label: 'Jouw Punt',
+            data: [{x: 10000, y: 0.03}], 
+            backgroundColor: '#ef4444', 
+            borderColor: '#fff',
+            borderWidth: 2,
+            pointRadius: 8,
+            pointHoverRadius: 10,
+            type: 'scatter',
+            isRoughnessLine: false
+        });
+
+        // 4. User Active Curve
+        datasets.push({
+            label: 'Huidige Ruwheid',
+            data: [],
+            borderColor: '#3b82f6', 
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false,
+            tension: 0.4,
+            isRoughnessLine: false
+        });
+
+        // --- Chart Plugin ---
+        const roughnessLabelsPlugin = {
+            id: 'roughnessLabels',
+            afterDatasetsDraw(chart, args, options) {
+                const { ctx, chartArea: { top, bottom, right }, scales: { x, y } } = chart;
+                const t = translations[currentLang];
+
+                ctx.save();
+                ctx.font = '10px sans-serif';
+                ctx.fillStyle = '#9ca3af'; 
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+
+                chart.data.datasets.forEach((dataset, i) => {
+                    if (dataset.isRoughnessLine) {
+                        const meta = chart.getDatasetMeta(i);
+                        const lastPointIndex = dataset.data.length - 1;
+                        if (!meta.data[lastPointIndex]) return;
+                        const lastPoint = meta.data[lastPointIndex];
+                        if (!lastPoint.skip) {
+                            ctx.fillText(dataset.label, lastPoint.x + 5, lastPoint.y);
+                        }
+                    }
+                });
+                
+                ctx.save();
+                ctx.translate(right + 50, (top + bottom) / 2); 
+                ctx.rotate(-Math.PI / 2); 
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = 'bold 12px sans-serif'; 
+                ctx.fillStyle = '#666666'; 
+                ctx.fillText(t.chartEd, 0, 0); // Use translated text
+                ctx.restore();
+                ctx.restore();
+            }
+        };
+
+        // --- Chart Config ---
+        const ctx = document.getElementById('moodyChart').getContext('2d');
+        const moodyChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets: datasets },
+            plugins: [roughnessLabelsPlugin],
+            options: {
+                layout: { padding: { right: 60 } },
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 0 },
+                scales: {
+                    x: {
+                        type: 'logarithmic',
+                        title: { display: true, text: translations.nl.chartX, font: { weight: 'bold' } },
+                        min: 500, max: 100000000,
+                        grid: { color: '#f3f4f6' }
+                    },
+                    y: {
+                        type: 'logarithmic',
+                        title: { display: true, text: translations.nl.chartY, font: { weight: 'bold' } },
+                        min: 0.008, max: 0.1,
+                        grid: { color: '#f3f4f6' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: true,
+                        callbacks: {
+                            label: function(context) {
+                                if (isPracticeMode) return translations[currentLang].chartTooltip;
+                                return `f: ${context.parsed.y.toFixed(4)}, Re: ${context.parsed.x.toExponential(2)}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // --- UI Logic ---
+
+        const reInput = document.getElementById('reInput');
+        const reSlider = document.getElementById('reSlider');
+        const edInput = document.getElementById('edInput');
+        const edSlider = document.getElementById('edSlider');
+        const fDisplay = document.getElementById('frictionFactorDisplay');
+        const regimeBadge = document.getElementById('regimeBadge');
+        const regimeDesc = document.getElementById('regimeDesc');
+        
+        // Explorer Mode Toggle Elements
+        const toggleBtn = document.getElementById('toggleResult');
+        const resContainer = document.getElementById('resultContainer');
+        const hiddenRes = document.getElementById('hiddenResult');
+
+        // Mode Switching Elements
+        const modeExplorerBtn = document.getElementById('modeExplorer');
+        const modePracticeBtn = document.getElementById('modePractice');
+        const practiceBox = document.getElementById('practiceQuestionBox');
+        const explorerResContent = document.getElementById('explorerResultContent');
+        const practiceResContent = document.getElementById('practiceResultContent');
+
+        function setMode(mode) {
+            isPracticeMode = (mode === 'practice');
+            
+            if (isPracticeMode) {
+                modeExplorerBtn.className = "flex-1 py-2 rounded-md text-gray-500 hover:text-gray-700 transition-all text-center";
+                modePracticeBtn.className = "flex-1 py-2 rounded-md bg-white text-orange-600 shadow-sm transition-all text-center";
+                
+                practiceBox.classList.remove('hidden');
+                explorerResContent.classList.add('hidden');
+                practiceResContent.classList.remove('hidden');
+                
+                // If no problem exists, generate one
+                if (!currentProblem) generateProblem();
+
+            } else {
+                modeExplorerBtn.className = "flex-1 py-2 rounded-md bg-white text-blue-600 shadow-sm transition-all text-center";
+                modePracticeBtn.className = "flex-1 py-2 rounded-md text-gray-500 hover:text-gray-700 transition-all text-center";
+                
+                practiceBox.classList.add('hidden');
+                explorerResContent.classList.remove('hidden');
+                practiceResContent.classList.add('hidden');
+            }
+        }
+
+        modeExplorerBtn.addEventListener('click', () => setMode('explorer'));
+        modePracticeBtn.addEventListener('click', () => setMode('practice'));
+
+        // Toggle Hide/Show (Explorer Mode)
+        toggleBtn.addEventListener('click', () => {
+            const t = translations[currentLang];
+            resultHidden = !resultHidden;
+            if(resultHidden) {
+                resContainer.classList.add('hidden');
+                hiddenRes.classList.remove('hidden');
+                toggleBtn.innerHTML = `<i class="fa-solid fa-eye"></i> ${t.btnShow}`;
+            } else {
+                resContainer.classList.remove('hidden');
+                hiddenRes.classList.add('hidden');
+                toggleBtn.innerHTML = `<i class="fa-solid fa-eye-slash"></i> ${t.btnHide}`;
+            }
+        });
+
+        // --- Practice Logic ---
+
+        function generateProblem() {
+            const mantissa = Math.floor(Math.random() * 8) + 2; 
+            const exponent = Math.floor(Math.random() * 4) + 4; 
+            const re = mantissa * Math.pow(10, exponent);
+            
+            const edIndex = Math.floor(Math.random() * roughnessValues.length);
+            const ed = roughnessValues[edIndex];
+
+            const f = getFrictionFactor(re, ed);
+
+            currentProblem = { re, ed, f };
+
+            document.getElementById('targetRe').innerText = re.toExponential();
+            document.getElementById('targetEd').innerText = ed;
+            document.getElementById('studentAnswer').value = '';
+            document.getElementById('feedbackContainer').innerHTML = '';
+            document.getElementById('feedbackContainer').className = "text-center min-h-[1.5em] text-sm font-medium";
+        }
+
+        window.generateProblem = generateProblem; 
+
+        window.checkAnswer = function() {
+            const t = translations[currentLang];
+            const input = document.getElementById('studentAnswer');
+            const feedback = document.getElementById('feedbackContainer');
+            
+            if(!input.value) {
+                feedback.innerHTML = t.feedbackEmpty;
+                feedback.className = "text-gray-500 mt-2";
+                return;
+            }
+
+            const studentVal = parseFloat(input.value);
+            const correctVal = currentProblem.f;
+            
+            const percentError = Math.abs((studentVal - correctVal) / correctVal);
+            const absError = Math.abs(studentVal - correctVal);
+            
+            if (percentError < 0.10 || absError < 0.002) {
+                feedback.innerHTML = `<span class="text-green-600"><i class="fa-solid fa-check-circle"></i> ${t.feedbackGood}${correctVal.toFixed(4)})</span>`;
+            } else {
+                feedback.innerHTML = `<span class="text-red-500"><i class="fa-solid fa-times-circle"></i> ${t.feedbackBad}${correctVal.toFixed(4)}${t.feedbackRetry}</span>`;
+            }
+        };
+
+
+        // --- Update Logic ---
+
+        function updateUI() {
+            const t = translations[currentLang];
+            let reVal = parseFloat(reSlider.value); 
+            let re = Math.pow(10, reVal);
+            let edVal = parseFloat(edSlider.value);
+            let ed = Math.pow(10, edVal);
+
+            if (document.activeElement !== reInput) {
+                reInput.value = Math.round(re);
+            }
+            if (document.activeElement !== edInput) {
+                edInput.value = ed.toPrecision(3);
+            }
+
+            const f = getFrictionFactor(re, ed);
+            
+            fDisplay.innerText = f.toFixed(4);
+
+            // Descriptions using Translations
+            if (re < 2000) {
+                regimeBadge.innerText = t.laminar;
+                regimeBadge.className = "inline-block px-3 py-1 rounded-full text-sm font-bold bg-green-200 text-green-800";
+                regimeDesc.innerHTML = t.descLaminar;
+            } else if (re >= 2000 && re <= 4000) {
+                regimeBadge.innerText = t.transition;
+                regimeBadge.className = "inline-block px-3 py-1 rounded-full text-sm font-bold bg-yellow-200 text-yellow-800";
+                regimeDesc.innerHTML = t.descTransition;
+            } else {
+                regimeBadge.innerText = t.turbulent;
+                regimeBadge.className = "inline-block px-3 py-1 rounded-full text-sm font-bold bg-red-200 text-red-800";
+                if(re > 1/Math.sqrt(ed) * 1000) { 
+                     regimeDesc.innerHTML = t.descFullyTurbulent;
+                } else {
+                     regimeDesc.innerHTML = t.descTurbulent;
+                }
+            }
+
+            // Update Chart Data
+            const pointDataset = moodyChart.data.datasets[moodyChart.data.datasets.length - 2];
+            pointDataset.data = [{x: re, y: f}];
+
+            const curveDataset = moodyChart.data.datasets[moodyChart.data.datasets.length - 1];
+            const newCurveData = [];
+            for(let r of rePoints) {
+                if (r >= 2000) { 
+                   newCurveData.push({x: r, y: calculateHaaland(r, ed)});
+                }
+            }
+            curveDataset.data = newCurveData;
+            // Update dynamic label for curve with epsilon value
+            const roughnessText = currentLang === 'nl' ? "Huidige ε/D" : "Current ε/D";
+            curveDataset.label = `${roughnessText} = ${ed.toPrecision(3)}`;
+
+            moodyChart.update();
+        }
+
+        reSlider.addEventListener('input', updateUI);
+        edSlider.addEventListener('input', updateUI);
+
+        reInput.addEventListener('change', () => {
+            let val = parseFloat(reInput.value);
+            if(val < 500) val = 500; 
+            reSlider.value = Math.log10(val);
+            updateUI();
+        });
+
+        edInput.addEventListener('change', () => {
+            let val = parseFloat(edInput.value);
+            if(val <= 0) val = 0.000001;
+            edSlider.value = Math.log10(val);
+            updateUI();
+        });
+
+        // Initialize with default language
+        updateUI();
+
+    </script>
+</body>
+</html>

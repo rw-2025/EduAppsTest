@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSTR PID Simulatie</title>
+    <!-- Tailwind CSS voor de styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel om JSX in de browser te compileren -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- INLINE SVG ICONEN (Ter vervanging van lucide-react) ---
+        const Settings = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+        const Activity = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>;
+        const Info = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
+        const RefreshCw = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>;
+        const Zap = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>;
+        const Globe = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>;
+
+        // --- TRANSLATIONS ---
+        const translations = {
+          nl: {
+            title: "CSTR PID-regeling simulatie",
+            subtitle: "Interactieve simulatie van een continu geroerde tankreactor beheerd door een proportioneel-integraal-afgeleide regelaar.",
+            pidParams: "PID-parameters",
+            parallel: "Parallel",
+            ideal: "Ideaal",
+            propGain: "Proportionele versterking",
+            intGain: "Integrale versterking",
+            derGain: "Afgeleide versterking",
+            intTime: "Integratietijd",
+            derTime: "Differentiatietijd",
+            off: "Uit",
+            processCond: "Procescondities",
+            reactionOrder: "Reactieorde",
+            zerothOrder: "Nulde orde",
+            firstOrder: "Eerste orde",
+            secondOrder: "Tweede orde",
+            residenceTime: "Verblijftijd",
+            reactionRate: "Reactiesnelheid",
+            baseSetpoint: "Basis setpoint",
+            initialConc: "Initiële concentratie",
+            sensorNoise: "Sensorruis",
+            disturbances: "Verstoringen & responsies",
+            stepChange: "Stapverandering",
+            pulseChange: "Pulsverandering",
+            onSetpoint: "op setpoint",
+            onLoad: "op ingangsbelasting",
+            magnitude: "Grootte / hoogte",
+            startTime: "Starttijd",
+            pulseDuration: "Pulsduur",
+            quickDemos: "Snelle demo's:",
+            presetStable: "Stabiel / afgesteld",
+            presetOffset: "Alleen-P (offset)",
+            presetOscillatory: "Oscillerend",
+            presetOverdamped: "Overgedempt",
+            presetNoise: "Ruisgevoeligheid",
+            pvGraphTitle: "Reactorconcentratie (PV) versus tijd",
+            mvGraphTitle: "Regelaaruitgang (MV) versus tijd",
+            concentration: "Concentratie",
+            setpoint: "Setpoint (SP)",
+            measuredPv: "Gemeten PV",
+            actualPv: "Werkelijke PV",
+            inletConc: "Inlaatconc.",
+            controllerOutput: "Regelaaruitgang (MV)",
+            loadDisturbance: "Belastingsverstoring",
+            justificationTitle: "Rechtvaardiging gemanipuleerde variabele:",
+            justificationText1: "De gekozen gemanipuleerde variabele (MV) is de inlaatconcentratie (",
+            justificationText2: "). Door een geconcentreerde reactantvoeding direct in de inlaatstroom te injecteren, manipuleren we ",
+            justificationText3: " zonder het totale volumedebiet te veranderen. Het moduleren van het debiet zou in plaats daarvan de verblijftijd veranderen (",
+            justificationText4: "), wat ernstige niet-lineariteiten in de differentiaalvergelijking introduceert en lineaire PID-afstemming veel moeilijker maakt.",
+            demoTitle: "Opdrachtdemonstraties:",
+            demoText: "Gebruik de snelle demo-knoppen hierboven om direct parameters te laden die offset (steady-state fout), oscillerend gedrag door een hoge proportionele versterking, een overgedempte responsie of de versterking van procesruis door de afgeleide actie (wat leidt tot een grillige regelaaruitgang) veroorzaken."
+          },
+          en: {
+            title: "CSTR PID control simulation",
+            subtitle: "Interactive simulation of a Continuous Stirred-Tank Reactor managed by a Proportional-Integral-Derivative controller.",
+            pidParams: "PID parameters",
+            parallel: "Parallel",
+            ideal: "Ideal",
+            propGain: "Proportional gain",
+            intGain: "Integral gain",
+            derGain: "Derivative gain",
+            intTime: "Integral time",
+            derTime: "Derivative time",
+            off: "Off",
+            processCond: "Process conditions",
+            reactionOrder: "Reaction order",
+            zerothOrder: "Zeroth order",
+            firstOrder: "First order",
+            secondOrder: "Second order",
+            residenceTime: "Residence time",
+            reactionRate: "Reaction rate",
+            baseSetpoint: "Base setpoint",
+            initialConc: "Initial concentration",
+            sensorNoise: "Sensor noise",
+            disturbances: "Disturbances & responses",
+            stepChange: "Step change",
+            pulseChange: "Pulse change",
+            onSetpoint: "on setpoint",
+            onLoad: "on input load",
+            magnitude: "Magnitude / height",
+            startTime: "Start time",
+            pulseDuration: "Pulse duration",
+            quickDemos: "Quick demos:",
+            presetStable: "Stable / tuned",
+            presetOffset: "P-only (offset)",
+            presetOscillatory: "Oscillatory",
+            presetOverdamped: "Overdamped",
+            presetNoise: "Noise sensitivity",
+            pvGraphTitle: "Reactor concentration (PV) vs time",
+            mvGraphTitle: "Controller output (MV) vs time",
+            concentration: "Concentration",
+            setpoint: "Setpoint (SP)",
+            measuredPv: "Measured PV",
+            actualPv: "Actual PV",
+            inletConc: "Inlet conc.",
+            controllerOutput: "Controller output (MV)",
+            loadDisturbance: "Load disturbance",
+            justificationTitle: "Manipulated variable justification:",
+            justificationText1: "The chosen manipulated variable (MV) is the inlet concentration (",
+            justificationText2: "). By injecting a concentrated reactant feed directly into the inlet stream, we manipulate ",
+            justificationText3: " without altering the overall volumetric flow rate. Modulating flow rate instead would change the residence time (",
+            justificationText4: "), introducing severe nonlinearities into the ODE and making basic linear PID tuning much more difficult.",
+            demoTitle: "Assignment demonstrations:",
+            demoText: "Use the quick demo buttons above to instantly load parameters that cause offset (steady-state error), oscillatory behavior from a high proportional gain, an overdamped response, or how derivative action amplifies process noise resulting in erratic controller output."
+          }
+        };
+
+        const App = () => {
+          // --- STATE ---
+          const [lang, setLang] = useState('nl'); // 'nl' | 'en'
+          const t = translations[lang]; // Active translations
+
+          const [pidForm, setPidForm] = useState('ideal'); // 'parallel' | 'ideal'
+          const [Kp, setKp] = useState(2.0);
+          const [Ki, setKi] = useState(0.5);
+          const [Kd, setKd] = useState(0.0);
+          const [tauI, setTauI] = useState(4.0);
+          const [tauD, setTauD] = useState(0.0);
+          const [setpoint, setSetpoint] = useState(5.0);
+          const [initialCa, setInitialCa] = useState(0.0);
+          const [enableNoise, setEnableNoise] = useState(false);
+
+          // --- NEW PROCESS & DISTURBANCE STATE ---
+          const [tau, setTau] = useState(10.0); // Residence time (min)
+          const [k, setK] = useState(0.1);      // Reaction rate constant (1/min)
+          const [reactionOrder, setReactionOrder] = useState('1'); // '0', '1', '2'
+          
+          const [distType, setDistType] = useState('step'); // 'step' | 'pulse'
+          const [distTarget, setDistTarget] = useState('setpoint'); // 'setpoint' | 'load'
+          const [distStart, setDistStart] = useState(10.0);
+          const [distMagnitude, setDistMagnitude] = useState(2.0);
+          const [distDuration, setDistDuration] = useState(5.0);
+
+          // --- CONSTANTS & SIMULATION PARAMS ---
+          const dt = 0.1;   // Time step (min)
+          const tMax = 60;  // Total simulation time (min)
+          const maxOutput = 20.0; // Max inlet concentration (MV bounds)
+          const minOutput = 0.0;  // Min inlet concentration (MV bounds)
+
+          // --- SIMULATION ENGINE ---
+          const simulationData = useMemo(() => {
+            let data = [];
+            let Ca = initialCa;
+            let integralError = 0;
+            let prevError = 0; 
+
+            const activeKi = pidForm === 'ideal' ? (tauI > 0 ? Kp / tauI : 0) : Ki;
+            const activeKd = pidForm === 'ideal' ? (Kp * tauD) : Kd;
+
+            for (let timeSteps = 0; timeSteps <= tMax; timeSteps += dt) {
+              // 0. Calculate Disturbance & Setpoint
+              let isDistActive = timeSteps >= distStart && (distType === 'step' || timeSteps <= distStart + distDuration);
+              let currentSetpoint = setpoint + (isDistActive && distTarget === 'setpoint' ? distMagnitude : 0);
+              let currentLoad = isDistActive && distTarget === 'load' ? distMagnitude : 0;
+
+              // 1. Measurement (with optional noise)
+              let measuredCa = Ca;
+              if (enableNoise) {
+                measuredCa += (Math.random() - 0.5) * 0.4;
+              }
+
+              // 2. Error Calculation
+              let error = currentSetpoint - measuredCa;
+              if (timeSteps === 0) prevError = error;
+
+              // 3. Derivative Calculation
+              let derivativeError = (error - prevError) / dt;
+
+              // 4. PID Output Calculation
+              let pTerm = Kp * error;
+              let iTerm = activeKi * integralError;
+              let dTerm = activeKd * derivativeError;
+              let output = pTerm + iTerm + dTerm;
+
+              // 5. Anti-windup and Clamping
+              let clampedOutput = Math.max(minOutput, Math.min(maxOutput, output));
+              
+              if (!((output >= maxOutput && error > 0) || (output <= minOutput && error < 0))) {
+                integralError += error * dt;
+              }
+
+              // 6. Plant Dynamics (Reactor ODE)
+              let reactionRate = 0;
+              if (reactionOrder === '0') {
+                reactionRate = Ca > 0 ? k : 0; 
+              } else if (reactionOrder === '1') {
+                reactionRate = k * Ca;
+              } else if (reactionOrder === '2') {
+                reactionRate = k * Ca * Ca;
+              }
+
+              let effectiveInput = clampedOutput + currentLoad;
+              let dCa_dt = (effectiveInput - Ca) / tau - reactionRate;
+              
+              Ca += dCa_dt * dt;
+              prevError = error;
+
+              // 7. Store Data
+              if (Math.abs(timeSteps % 0.5) < dt / 2) {
+                data.push({
+                  time: timeSteps,
+                  Ca: Ca,
+                  measuredCa: measuredCa,
+                  setpoint: currentSetpoint,
+                  output: clampedOutput,
+                  load: currentLoad
+                });
+              }
+            }
+            return data;
+          }, [Kp, Ki, Kd, tauI, tauD, pidForm, setpoint, initialCa, enableNoise, tau, k, reactionOrder, distType, distTarget, distStart, distMagnitude, distDuration]);
+
+          // --- PRESETS FOR DEMONSTRATION ---
+          const presets = [
+            { name: t.presetStable, kp: 2.0, ki: 0.5, kd: 0.1, sp: 5, ic: 0, noise: false, order: '1' },
+            { name: t.presetOffset, kp: 1.5, ki: 0.0, kd: 0.0, sp: 5, ic: 0, noise: false, order: '1' },
+            { name: t.presetOscillatory, kp: 8.0, ki: 2.5, kd: 0.0, sp: 5, ic: 0, noise: false, order: '1' },
+            { name: t.presetOverdamped, kp: 0.8, ki: 0.1, kd: 2.0, sp: 5, ic: 0, noise: false, order: '1' },
+            { name: t.presetNoise, kp: 2.0, ki: 0.5, kd: 1.5, sp: 5, ic: 0, noise: true, order: '1' },
+          ];
+
+          const applyPreset = (p) => {
+            setKp(p.kp); 
+            setKi(p.ki); 
+            setKd(p.kd);
+            setTauI(p.ki > 0 ? p.kp / p.ki : 0);
+            setTauD(p.kp > 0 ? p.kd / p.kp : 0);
+            setSetpoint(p.sp); 
+            setInitialCa(p.ic); 
+            setEnableNoise(p.noise);
+            setReactionOrder(p.order || '1');
+            setDistMagnitude(0); 
+          };
+
+          const handleFormToggle = (newForm) => {
+            if (newForm === pidForm) return;
+            if (newForm === 'ideal') {
+              setTauI(Ki > 0 ? Kp / Ki : 0);
+              setTauD(Kp > 0 ? Kd / Kp : 0);
+            } else {
+              setKi(tauI > 0 ? Kp / tauI : 0);
+              setKd(Kp * tauD);
+            }
+            setPidForm(newForm);
+          };
+
+          // --- CHART COMPONENT ---
+          const LineChart = ({ data, lines, yLabel, yDomain }) => {
+            const width = 600;
+            const height = 200;
+            const padding = { top: 25, right: 150, bottom: 30, left: 40 };
+            
+            const chartWidth = width - padding.left - padding.right;
+            const chartHeight = height - padding.top - padding.bottom;
+
+            const getX = (time) => padding.left + (time / tMax) * chartWidth;
+            const getY = (val) => {
+              const min = yDomain[0];
+              const max = yDomain[1];
+              const clamped = Math.max(min, Math.min(max, val));
+              return padding.top + chartHeight - ((clamped - min) / (max - min)) * chartHeight;
+            };
+
+            return (
+              <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto bg-slate-900 rounded-lg shadow-inner overflow-visible">
+                {/* Grid lines */}
+                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                  const y = padding.top + chartHeight * ratio;
+                  const val = yDomain[1] - (yDomain[1] - yDomain[0]) * ratio;
+                  return (
+                    <g key={`grid-${ratio}`}>
+                      <line x1={padding.left} y1={y} x2={width - padding.right} y2={y} stroke="#334155" strokeWidth="1" strokeDasharray="4 4" />
+                      <text x={padding.left - 5} y={y + 4} fill="#94a3b8" fontSize="10" textAnchor="end">{val.toFixed(1)}</text>
+                    </g>
+                  );
+                })}
+                {/* X Axis labels */}
+                {[0, 10, 20, 30, 40, 50, 60].map((timeVal) => (
+                  <text key={`x-${timeVal}`} x={getX(timeVal)} y={height - 5} fill="#94a3b8" fontSize="10" textAnchor="middle">{timeVal}m</text>
+                ))}
+                {/* Y Axis Label */}
+                <text x={15} y={12} fill="#cbd5e1" fontSize="11" fontWeight="bold">{yLabel}</text>
+
+                {/* Lines */}
+                {lines.map((line, idx) => {
+                  const points = data.map(d => `${getX(d.time)},${getY(d[line.key])}`).join(' ');
+                  return (
+                    <polyline
+                      key={`line-${idx}`}
+                      points={points}
+                      fill="none"
+                      stroke={line.color}
+                      strokeWidth={line.width || 2}
+                      strokeOpacity={line.opacity || 1}
+                      strokeDasharray={line.isDashed || line.key === 'setpoint' ? "4 4" : "none"}
+                    />
+                  );
+                })}
+                
+                {/* Legend */}
+                <g transform={`translate(${width - padding.right + 15}, ${padding.top})`}>
+                  {lines.map((line, idx) => (
+                    <g key={`legend-${idx}`} transform={`translate(0, ${idx * 16})`}>
+                      <line x1="0" y1="4" x2="12" y2="4" stroke={line.color} strokeWidth="2" strokeDasharray={line.isDashed || line.key === 'setpoint' ? "4 4" : "none"} />
+                      <text x="18" y="8" fill="#cbd5e1" fontSize="10">{line.name}</text>
+                    </g>
+                  ))}
+                </g>
+              </svg>
+            );
+          };
+
+          return (
+            <div className="p-4 md:p-8 font-sans">
+              <div className="max-w-6xl mx-auto space-y-6">
+                
+                {/* HEADER */}
+                <header className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-800 pb-6 gap-4">
+                  <div>
+                    <h1 className="text-3xl font-bold text-blue-400 flex items-center gap-3">
+                      <Activity className="w-8 h-8" />
+                      {t.title}
+                    </h1>
+                    <p className="text-slate-400 mt-2 max-w-2xl">
+                      {t.subtitle}
+                    </p>
+                  </div>
+                  
+                  {/* LANGUAGE TOGGLE */}
+                  <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 p-1.5 rounded-lg shadow-sm">
+                    <Globe className="w-4 h-4 text-slate-400 ml-1" />
+                    <div className="flex bg-slate-800 rounded-md p-0.5">
+                      <button 
+                        onClick={() => setLang('nl')}
+                        className={`px-3 py-1 text-sm font-medium rounded transition-colors ${lang === 'nl' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+                      >
+                        NL
+                      </button>
+                      <button 
+                        onClick={() => setLang('en')}
+                        className={`px-3 py-1 text-sm font-medium rounded transition-colors ${lang === 'en' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+                      >
+                        EN
+                      </button>
+                    </div>
+                  </div>
+                </header>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                  
+                  {/* LEFT PANEL: CONTROLS */}
+                  <div className="lg:col-span-4 space-y-6">
+                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                      <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+                        <div className="flex items-center gap-2">
+                          <Settings className="w-5 h-5 text-blue-400" />
+                          <h2 className="text-lg font-semibold">{t.pidParams}</h2>
+                        </div>
+                        <div className="flex bg-slate-800 rounded-lg p-1">
+                          <button 
+                            onClick={() => handleFormToggle('parallel')}
+                            className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${pidForm === 'parallel' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+                          >
+                            {t.parallel}
+                          </button>
+                          <button 
+                            onClick={() => handleFormToggle('ideal')}
+                            className={`px-2 py-1 text-xs font-medium rounded-md transition-colors ${pidForm === 'ideal' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+                          >
+                            {t.ideal}
+                          </button>
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-5">
+                        {/* Kp Slider */}
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">
+                              {t.propGain} ({pidForm === 'ideal' ? <><span className="italic">K</span><sub>c</sub></> : <><span className="italic">K</span><sub>p</sub></>})
+                            </label>
+                            <span className="text-sm font-mono text-blue-400">{Kp.toFixed(2)}</span>
+                          </div>
+                          <input type="range" min="0" max="10" step="0.1" value={Kp} onChange={(e) => setKp(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+
+                        {pidForm === 'parallel' ? (
+                          <>
+                            {/* Ki Slider */}
+                            <div>
+                              <div className="flex justify-between mb-1">
+                                <label className="text-sm font-medium text-slate-300">{t.intGain} (<span className="italic">K</span><sub>i</sub>)</label>
+                                <span className="text-sm font-mono text-blue-400">{Ki.toFixed(2)}</span>
+                              </div>
+                              <input type="range" min="0" max="5" step="0.05" value={Ki} onChange={(e) => setKi(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                            </div>
+
+                            {/* Kd Slider */}
+                            <div>
+                              <div className="flex justify-between mb-1">
+                                <label className="text-sm font-medium text-slate-300">{t.derGain} (<span className="italic">K</span><sub>d</sub>)</label>
+                                <span className="text-sm font-mono text-blue-400">{Kd.toFixed(2)}</span>
+                              </div>
+                              <input type="range" min="0" max="5" step="0.05" value={Kd} onChange={(e) => setKd(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            {/* tauI Slider */}
+                            <div>
+                              <div className="flex justify-between mb-1">
+                                <label className="text-sm font-medium text-slate-300">{t.intTime} (<span className="italic">τ</span><sub>I</sub>)</label>
+                                <span className="text-sm font-mono text-blue-400">
+                                  {tauI === 0 ? `∞ (${t.off})` : `${tauI.toFixed(2)} min`}
+                                </span>
+                              </div>
+                              <input type="range" min="0" max="20" step="0.1" value={tauI} onChange={(e) => setTauI(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                            </div>
+
+                            {/* tauD Slider */}
+                            <div>
+                              <div className="flex justify-between mb-1">
+                                <label className="text-sm font-medium text-slate-300">{t.derTime} (<span className="italic">τ</span><sub>D</sub>)</label>
+                                <span className="text-sm font-mono text-blue-400">{tauD.toFixed(2)} min</span>
+                              </div>
+                              <input type="range" min="0" max="5" step="0.05" value={tauD} onChange={(e) => setTauD(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                      <h2 className="text-lg font-semibold mb-4 border-b border-slate-800 pb-3">{t.processCond}</h2>
+                      <div className="space-y-5">
+                        
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.reactionOrder}</label>
+                          </div>
+                          <select 
+                            value={reactionOrder} 
+                            onChange={(e) => setReactionOrder(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg p-2 text-slate-200 outline-none focus:border-blue-500"
+                          >
+                            <option value="0">{t.zerothOrder} (𝑟 = 𝑘)</option>
+                            <option value="1">{t.firstOrder} (𝑟 = 𝑘·𝐶ₐ)</option>
+                            <option value="2">{t.secondOrder} (𝑟 = 𝑘·𝐶ₐ²)</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.residenceTime} (<span className="italic">τ</span>)</label>
+                            <span className="text-sm font-mono text-blue-400">{tau.toFixed(1)} min</span>
+                          </div>
+                          <input type="range" min="1" max="30" step="1" value={tau} onChange={(e) => setTau(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.reactionRate} (<span className="italic">k</span>)</label>
+                            <span className="text-sm font-mono text-blue-400">{k.toFixed(2)} 1/min</span>
+                          </div>
+                          <input type="range" min="0" max="1" step="0.01" value={k} onChange={(e) => setK(parseFloat(e.target.value))} className="w-full accent-blue-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.baseSetpoint}</label>
+                            <span className="text-sm font-mono text-emerald-400">{setpoint.toFixed(1)} mol/L</span>
+                          </div>
+                          <input type="range" min="1" max="10" step="0.5" value={setpoint} onChange={(e) => setSetpoint(parseFloat(e.target.value))} className="w-full accent-emerald-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.initialConc}</label>
+                            <span className="text-sm font-mono text-purple-400">{initialCa.toFixed(1)} mol/L</span>
+                          </div>
+                          <input type="range" min="0" max="10" step="0.5" value={initialCa} onChange={(e) => setInitialCa(parseFloat(e.target.value))} className="w-full accent-purple-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+                        
+                        <div className="flex items-center justify-between pt-2">
+                          <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                            <Zap className="w-4 h-4 text-amber-400" />
+                            {t.sensorNoise}
+                          </label>
+                          <button 
+                            onClick={() => setEnableNoise(!enableNoise)}
+                            className={`w-12 h-6 rounded-full transition-colors ${enableNoise ? 'bg-amber-500' : 'bg-slate-700'} relative`}
+                          >
+                            <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${enableNoise ? 'left-7' : 'left-1'}`} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Response & Disturbance Configuration */}
+                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                      <h2 className="text-lg font-semibold mb-4 border-b border-slate-800 pb-3">{t.disturbances}</h2>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-2">
+                          <select 
+                            value={distType} 
+                            onChange={(e) => setDistType(e.target.value)}
+                            className="bg-slate-800 border border-slate-700 text-sm rounded p-2 text-slate-200 outline-none focus:border-blue-500"
+                          >
+                            <option value="step">{t.stepChange}</option>
+                            <option value="pulse">{t.pulseChange}</option>
+                          </select>
+                          <select 
+                            value={distTarget} 
+                            onChange={(e) => setDistTarget(e.target.value)}
+                            className="bg-slate-800 border border-slate-700 text-sm rounded p-2 text-slate-200 outline-none focus:border-blue-500"
+                          >
+                            <option value="setpoint">{t.onSetpoint}</option>
+                            <option value="load">{t.onLoad}</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.magnitude}</label>
+                            <span className="text-sm font-mono text-rose-400">{distMagnitude.toFixed(1)}</span>
+                          </div>
+                          <input type="range" min="-5" max="5" step="0.5" value={distMagnitude} onChange={(e) => setDistMagnitude(parseFloat(e.target.value))} className="w-full accent-rose-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <label className="text-sm font-medium text-slate-300">{t.startTime}</label>
+                            <span className="text-sm font-mono text-slate-400">{distStart.toFixed(0)} min</span>
+                          </div>
+                          <input type="range" min="0" max="60" step="1" value={distStart} onChange={(e) => setDistStart(parseFloat(e.target.value))} className="w-full accent-slate-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                        </div>
+
+                        {distType === 'pulse' && (
+                          <div>
+                            <div className="flex justify-between mb-1">
+                              <label className="text-sm font-medium text-slate-300">{t.pulseDuration}</label>
+                              <span className="text-sm font-mono text-slate-400">{distDuration.toFixed(1)} min</span>
+                            </div>
+                            <input type="range" min="1" max="20" step="1" value={distDuration} onChange={(e) => setDistDuration(parseFloat(e.target.value))} className="w-full accent-slate-500 bg-slate-800 rounded-lg appearance-none h-2" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* RIGHT PANEL: VISUALIZATIONS & INFO */}
+                  <div className="lg:col-span-8 space-y-6">
+                    
+                    {/* Quick Scenarios */}
+                    <div className="flex flex-wrap gap-2">
+                      <span className="text-sm text-slate-400 py-2 mr-2">{t.quickDemos}</span>
+                      {presets.map((p, i) => (
+                        <button 
+                          key={i} 
+                          onClick={() => applyPreset(p)}
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-blue-600 hover:text-white transition-colors text-xs font-medium rounded-md border border-slate-700 flex items-center gap-1"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          {p.name}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* PV Graph */}
+                    <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-5 shadow-lg">
+                      <h3 className="text-md font-semibold text-slate-200 mb-4">{t.pvGraphTitle}</h3>
+                      <LineChart 
+                        data={simulationData} 
+                        yLabel={<>{t.concentration} <tspan fontStyle="italic">C</tspan><tspan dy="3" fontSize="8">A</tspan><tspan dy="-3" fontSize="11"> (mol/L)</tspan></>}
+                        yDomain={[0, 12]}
+                        lines={[
+                          { key: 'setpoint', color: '#10b981', name: t.setpoint, width: 2, opacity: 0.7 },
+                          { key: 'measuredCa', color: '#64748b', name: t.measuredPv, width: 1, opacity: enableNoise ? 0.4 : 0 },
+                          { key: 'Ca', color: '#3b82f6', name: <>{t.actualPv} (<tspan fontStyle="italic">C</tspan><tspan dy="3" fontSize="7">A</tspan><tspan dy="-3" fontSize="10">)</tspan></>, width: 2 }
+                        ]}
+                      />
+                    </div>
+
+                    {/* MV Graph */}
+                    <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-5 shadow-lg">
+                      <h3 className="text-md font-semibold text-slate-200 mb-4">{t.mvGraphTitle}</h3>
+                      <LineChart 
+                        data={simulationData} 
+                        yLabel={<>{t.inletConc} <tspan fontStyle="italic">C</tspan><tspan dy="3" fontSize="8">A,in</tspan><tspan dy="-3" fontSize="11"> (mol/L)</tspan></>}
+                        yDomain={[-5, 25]}
+                        lines={[
+                          { key: 'output', color: '#f59e0b', name: t.controllerOutput, width: 2 },
+                          ...(distTarget === 'load' && distMagnitude !== 0 
+                              ? [{ key: 'load', color: '#ef4444', name: t.loadDisturbance, width: 2, opacity: 0.8, isDashed: true }] 
+                              : [])
+                        ]}
+                      />
+                    </div>
+
+                    {/* Justification & Theory */}
+                    <div className="bg-blue-950/30 border border-blue-900/50 rounded-xl p-5 text-sm text-slate-300 flex gap-4">
+                      <Info className="w-6 h-6 text-blue-400 flex-shrink-0 mt-1" />
+                      <div className="space-y-2">
+                        <p><strong className="text-blue-300">{t.justificationTitle}</strong> {t.justificationText1}<strong><span className="italic">C</span><sub>A,in</sub></strong>{t.justificationText2}<span className="italic">C</span><sub>A,in</sub>{t.justificationText3}<span className="italic">τ</span>{t.justificationText4}</p>
+                        <p><strong className="text-blue-300">{t.demoTitle}</strong> {t.demoText}</p>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Render React applicatie
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

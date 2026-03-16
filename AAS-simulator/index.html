@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AAS Simulator (Standalone)</title>
+    <style>
+        /* Standalone CSS (Vervangt Tailwind CSS zonder externe dependencies) */
+        :root {
+            --bg-50: #f8fafc; --bg-100: #f1f5f9; --bg-200: #e2e8f0; --bg-800: #1e293b; --bg-900: #0f172a;
+            --text-800: #1e293b; --text-700: #334155; --text-600: #475569; --text-500: #64748b; --text-400: #94a3b8; --text-300: #cbd5e1;
+            --blue-50: #eff6ff; --blue-100: #dbeafe; --blue-600: #2563eb; --blue-700: #1d4ed8; --blue-800: #1e40af;
+            --green-500: #22c55e; --green-600: #16a34a; --red-500: #ef4444; --red-600: #dc2626;
+            --amber-400: #fbbf24; --amber-500: #f59e0b; --orange-500: #f97316; --purple-600: #9333ea;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background-color: var(--bg-50); color: var(--text-800); padding: 1rem; line-height: 1.5; }
+        @media (min-width: 1024px) { body { padding: 1.5rem; } }
+
+        .max-w-7xl { max-width: 80rem; margin-left: auto; margin-right: auto; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .justify-between { justify-content: space-between; }
+        .items-start { align-items: flex-start; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-4 { gap: 1rem; }
+        .gap-6 { gap: 1.5rem; }
+        
+        .border-t { border-top: 1px solid var(--bg-200); }
+        .border-b { border-bottom: 1px solid var(--bg-200); }
+        .pb-4 { padding-bottom: 1rem; }
+        .pb-2 { padding-bottom: 0.5rem; }
+        .pt-2 { padding-top: 0.5rem; }
+        .pt-3 { padding-top: 0.75rem; }
+        
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-base { font-size: 1rem; line-height: 1.5rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        
+        .font-bold { font-weight: 700; }
+        .font-semibold { font-weight: 600; }
+        .font-medium { font-weight: 500; }
+        .font-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+        .uppercase { text-transform: uppercase; }
+
+        .text-blue-700 { color: var(--blue-700); }
+        .text-blue-600 { color: var(--blue-600); }
+        .text-slate-500 { color: var(--text-500); }
+        .text-slate-600 { color: var(--text-600); }
+        .text-slate-700 { color: var(--text-700); }
+        .text-slate-800 { color: var(--text-800); }
+        
+        .grid { display: grid; grid-template-columns: 1fr; }
+        @media (min-width: 1024px) {
+            .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .col-span-1 { grid-column: span 1 / span 1; }
+            .col-span-3 { grid-column: span 3 / span 3; }
+        }
+        
+        .space-y-6 > * + * { margin-top: 1.5rem; }
+        .space-y-4 > * + * { margin-top: 1rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        
+        .bg-white { background-color: #ffffff; }
+        .bg-slate-50 { background-color: var(--bg-50); }
+        .bg-slate-200 { background-color: var(--bg-200); }
+        .bg-slate-800 { background-color: var(--bg-800); }
+        .bg-slate-900 { background-color: var(--bg-900); }
+        
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .rounded { border-radius: 0.25rem; }
+        
+        .p-2 { padding: 0.5rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-4 { padding: 1rem; }
+        .p-5 { padding: 1.25rem; }
+        .p-6 { padding: 1.5rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .py-1-5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        
+        .border { border: 1px solid var(--bg-200); }
+        .border-slate-800 { border-color: var(--bg-800); }
+        
+        .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        .shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05); }
+        
+        .w-full { width: 100%; }
+        .h-auto { height: auto; }
+        .h-2 { height: 0.5rem; }
+        .h-24 { height: 6rem; }
+        .min-h-220 { min-height: 220px; }
+        
+        .relative { position: relative; }
+        .absolute { position: absolute; }
+        .inset-0 { inset: 0px; }
+        .overflow-hidden { overflow: hidden; }
+        
+        .cursor-pointer { cursor: pointer; }
+        .opacity-30 { opacity: 0.3; }
+        .pointer-events-none { pointer-events: none; }
+        .outline-none { outline: none; }
+        
+        select, input[type="range"] { font-family: inherit; }
+        select:focus { border-color: var(--blue-600); box-shadow: 0 0 0 1px var(--blue-600); }
+        input[type="range"] { -webkit-appearance: none; appearance: none; accent-color: var(--blue-600); }
+        
+        button { border: none; font-family: inherit; cursor: pointer; transition: all 0.15s ease; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        /* Language Toggle */
+        .btn-lang { background: transparent; color: var(--text-600); font-weight: 500; }
+        .btn-lang:hover { color: var(--text-800); }
+        .btn-lang.active { background: #fff; color: var(--blue-700); font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+        
+        /* AAS Type Toggle */
+        .btn-type { flex: 1; background: #fff; color: var(--text-600); border: 1px solid var(--bg-200); }
+        .btn-type:hover { background: var(--bg-100); }
+        .btn-type.active { background: var(--blue-600); color: #fff; border-color: var(--blue-600); box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+        
+        /* Main Action Buttons */
+        .btn-lamp { width: 100%; border-radius: 0.25rem; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+        .btn-lamp.off { background: var(--bg-200); color: var(--text-700); }
+        .btn-lamp.off:hover { background: #cbd5e1; }
+        .btn-lamp.on { background: var(--amber-400); color: #78350f; }
+        .btn-lamp.on:hover { background: var(--amber-500); }
+        
+        .btn-action { width: 100%; border-radius: 0.25rem; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); color: #fff; }
+        .btn-action.green { background: var(--green-500); }
+        .btn-action.green:hover { background: var(--green-600); }
+        .btn-action.red { background: var(--red-500); }
+        .btn-action.red:hover { background: var(--red-600); }
+        .btn-action.purple { background: var(--purple-600); }
+        .btn-action.purple:hover { background: #7e22ce; }
+        .btn-action.orange { background: var(--orange-500); cursor: wait;}
+        
+        /* SVG CSS & Animations */
+        @keyframes beamFlow { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+        @keyframes spinFast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes flicker { 0%, 100% { opacity: 0.9; } 50% { opacity: 1; } }
+        @keyframes bubbleUp { 0% { transform: translateY(20px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
+        @keyframes smokeRise { 0% { transform: translateY(0) scale(1); opacity: 0.6; } 100% { transform: translateY(-30px) scale(2); opacity: 0; } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+        
+        .animated-beam { stroke-dasharray: 10 10; animation: beamFlow 0.5s linear infinite; }
+        .chopper-spin { transform-origin: 220px 225px; animation: spinFast 0.2s linear infinite; }
+        .flame-anim { animation: flicker 0.15s ease-in-out infinite alternate; }
+        .bubble { animation: bubbleUp 1s ease-in infinite; }
+        .smoke { animation: smokeRise 1.5s ease-out infinite; }
+        .pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        
+        .hover-opacity-80 { transition: opacity 0.3s ease; }
+        .hover-opacity-80:hover { opacity: 0.8; }
+        
+        .status-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; flex-shrink: 0; }
+        .bg-red-500 { background-color: var(--red-500); }
+        .bg-green-500 { background-color: var(--green-500); }
+        .bg-amber-400 { background-color: var(--amber-400); }
+        .bg-orange-500 { background-color: var(--orange-500); }
+
+        /* Helpers */
+        .hidden { display: none !important; }
+        .text-green-600 { color: var(--green-600); }
+        .text-red-500 { color: var(--red-500); }
+        .text-center { text-align: center; }
+        .leading-relaxed { line-height: 1.625; }
+        .text-blue-800 { color: var(--blue-800); }
+        .bg-blue-50 { background-color: var(--blue-50); }
+        .border-blue-100 { border: 1px solid var(--blue-100); }
+    </style>
+</head>
+<body>
+    <div class="max-w-7xl">
+        <!-- Header -->
+        <header class="mb-6 flex flex-col items-start border-b pb-4 gap-4" style="flex-direction: row; align-items: center;">
+            <div style="flex: 1;">
+                <h1 class="text-2xl font-bold text-blue-700" id="txt-title">AAS principe & opbouw</h1>
+            </div>
+            <div class="flex bg-slate-200 rounded-lg p-1 border">
+                <button id="btn-lang-nl" class="btn-lang active px-3 py-1 text-sm rounded" onclick="setLang('nl')">NL</button>
+                <button id="btn-lang-en" class="btn-lang px-3 py-1 text-sm rounded" onclick="setLang('en')">EN</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-4 gap-6">
+            
+            <!-- Controls & Real-time Readout (Left Column) -->
+            <div class="col-span-1 space-y-6">
+                
+                <!-- Controls Panel -->
+                <div class="bg-white rounded-xl p-5 shadow-sm border">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2" id="txt-controls">Bedieningspaneel</h2>
+                    
+                    <div class="space-y-4">
+                        <div class="bg-slate-50 p-2 rounded border flex flex-col gap-2">
+                           <label class="text-xs text-slate-500 uppercase font-semibold" id="txt-type-select">Type AAS:</label>
+                           <div class="flex gap-2">
+                               <button id="btn-type-flame" class="btn-type active py-1-5 text-sm rounded" onclick="setAasType('flame')">Vlam AAS</button>
+                               <button id="btn-type-furnace" class="btn-type py-1-5 text-sm rounded" onclick="setAasType('furnace')">Grafietoven AAS</button>
+                           </div>
+                        </div>
+
+                        <button id="btn-lamp" class="btn-lamp off py-2" onclick="toggleLamp()">Lamp inschakelen</button>
+                        <button id="btn-action" class="btn-action green py-2" onclick="toggleAction()" disabled>Start monster opzuigen</button>
+
+                        <div class="pt-2">
+                            <label class="block text-sm text-slate-600 mb-1 font-medium" id="txt-element">Kies element:</label>
+                            <select id="select-element" class="w-full bg-white border rounded p-2 text-slate-800 outline-none" onchange="changeElement(this.value)"></select>
+                        </div>
+
+                        <div id="wrapper-conc-flame">
+                            <label class="flex justify-between text-sm text-slate-600 mb-1 font-medium">
+                                <span id="txt-conc-flame">Concentratie (mg/L - ppm):</span>
+                                <span class="text-blue-600 font-mono font-bold" id="val-conc-flame">5.0</span>
+                            </label>
+                            <input type="range" min="0" max="10" step="0.1" value="5.0" id="slider-conc-flame" class="w-full h-2 bg-slate-200 rounded-lg outline-none cursor-pointer" oninput="changeConcentration(this.value)" />
+                        </div>
+                        <div id="wrapper-conc-furnace" class="hidden">
+                            <label class="flex justify-between text-sm text-slate-600 mb-1 font-medium">
+                                <span id="txt-conc-furnace">Concentratie (µg/L - ppb):</span>
+                                <span class="text-blue-600 font-mono font-bold" id="val-conc-furnace">50.0</span>
+                            </label>
+                            <input type="range" min="0" max="200" step="5" value="50.0" id="slider-conc-furnace" class="w-full h-2 bg-slate-200 rounded-lg outline-none cursor-pointer" oninput="changeConcentration(this.value)" />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-slate-600 mb-1 font-medium" id="txt-interf">Toegevoegde matrix:</label>
+                            <select id="select-interferent" class="w-full bg-white border rounded p-2 text-slate-800 outline-none text-sm" onchange="changeInterferent(this.value)"></select>
+                        </div>
+
+                        <!-- SLIT WIDTH SLIDER -->
+                        <div class="pt-3 border-t">
+                            <label class="flex justify-between text-sm text-slate-600 mb-1 font-medium">
+                                <span id="txt-slit-width">Spleetbreedte (nm):</span>
+                                <span class="text-blue-600 font-mono font-bold" id="val-slit-width">0.5</span>
+                            </label>
+                            <input type="range" min="0.1" max="2.0" step="0.1" value="0.5" id="slider-slit-width" class="w-full h-2 bg-slate-200 rounded-lg outline-none cursor-pointer" oninput="changeSlitWidth(this.value)" />
+                        </div>
+
+                        <div id="wrapper-flame-height" class="pt-3 border-t">
+                            <label class="flex justify-between text-sm text-slate-600 mb-1 font-medium">
+                                <span id="txt-flame-height">Observatiehoogte vlam:</span>
+                                <span class="text-blue-600 font-mono font-bold" id="val-flame-height">50%</span>
+                            </label>
+                            <input type="range" min="0" max="100" value="50" id="slider-flame-height" class="w-full h-2 bg-slate-200 rounded-lg outline-none cursor-pointer" oninput="changeFlameHeight(this.value)" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Chart Panel -->
+                <div class="bg-white rounded-xl p-5 shadow-sm border">
+                    <h2 class="text-lg font-bold text-slate-800 mb-2" id="txt-signal">Real-time signaal</h2>
+                    <div class="bg-slate-50 p-3 rounded border mb-3 flex justify-between items-center shadow-inner">
+                        <span class="text-slate-500 text-sm font-medium">Abs:</span>
+                        <span id="readout-digital" class="text-2xl font-mono font-bold text-red-500">0.000</span>
+                    </div>
+                    <div class="bg-slate-50 h-24 rounded border relative overflow-hidden shadow-inner">
+                        <div class="absolute inset-0 flex flex-col justify-between opacity-30 pointer-events-none" style="border-color: #94a3b8;">
+                            <div style="height: 25%; border-bottom: 1px solid #94a3b8; position: relative;"><span style="position: absolute; right: 4px; top: -12px; font-size: 8px; color: #64748b;">1.8</span></div>
+                            <div style="height: 25%; border-bottom: 1px solid #94a3b8; position: relative;"><span style="position: absolute; right: 4px; top: -12px; font-size: 8px; color: #64748b;">1.2</span></div>
+                            <div style="height: 25%; border-bottom: 1px solid #94a3b8; position: relative;"><span style="position: absolute; right: 4px; top: -12px; font-size: 8px; color: #64748b;">0.6</span></div>
+                        </div>
+                        <svg viewBox="0 0 200 80" class="w-full h-full" preserveAspectRatio="none">
+                            <polyline id="chart-line" points="" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Schema & Theory (Right Column) -->
+            <div class="col-span-3 space-y-6">
+                
+                <!-- SVG Diagram Panel -->
+                <div class="bg-slate-900 rounded-xl p-4 shadow-md border-slate-800 relative overflow-hidden">
+                    <svg viewBox="0 0 1000 450" class="w-full h-auto">
+                        <defs>
+                            <linearGradient id="glass" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.4" />
+                                <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.5" />
+                            </linearGradient>
+                            <linearGradient id="flameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.8" />
+                                <stop id="fg-stop2" offset="20%" stop-color="#3b82f6" stop-opacity="0.9" />
+                                <stop id="fg-stop3" offset="60%" stop-color="#60a5fa" stop-opacity="0.7" />
+                                <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+                            </linearGradient>
+                            <radialGradient id="furnaceGlowGrad">
+                                <stop id="fgg-stop1" offset="0%" stop-color="#475569" stop-opacity="0" />
+                                <stop id="fgg-stop2" offset="100%" stop-color="#475569" stop-opacity="0" />
+                            </radialGradient>
+                        </defs>
+
+                        <!-- Optical axis -->
+                        <path d="M0,225 L1000,225" stroke="#334155" stroke-width="1" stroke-dasharray="5 5" />
+
+                        <!-- 1. HCL -->
+                        <g id="comp-hcl" class="clickable-comp cursor-pointer hover-opacity-80" opacity="1" onclick="setActiveComp('hcl')">
+                            <rect x="20" y="175" width="120" height="100" rx="15" fill="url(#glass)" stroke="#94a3b8" stroke-width="2" />
+                            <rect x="10" y="195" width="20" height="60" rx="5" fill="#475569" />
+                            <path d="M30,225 L70,225" stroke="#cbd5e1" stroke-width="3" />
+                            <path id="hcl-cathode" d="M70,205 C90,205 90,245 70,245" fill="none" stroke="#10b981" stroke-width="5" />
+                            <text id="svg-lbl-hcl" x="50" y="295" fill="#94a3b8" font-size="14" font-weight="bold" text-anchor="middle">HKL</text>
+                            <circle id="hcl-glow" cx="80" cy="225" r="15" fill="#10b981" opacity="0.6" filter="blur(4px)" class="hidden" />
+                        </g>
+
+                        <!-- BEAM 1 -->
+                        <line id="beam-1" x1="90" y1="225" x2="380" y2="225" stroke="#10b981" stroke-width="6" class="animated-beam hidden" opacity="0.8" />
+
+                        <!-- 2. Chopper -->
+                        <g id="comp-chopper" class="clickable-comp cursor-pointer hover-opacity-80" opacity="1" onclick="setActiveComp('chopper')">
+                            <line x1="220" y1="225" x2="220" y2="300" stroke="#475569" stroke-width="8" />
+                            <ellipse id="chopper-disk" cx="220" cy="225" rx="10" ry="40" fill="#cbd5e1" />
+                            <path id="chopper-blade" d="M210,225 L230,225" stroke="#1e293b" stroke-width="4" />
+                            <text x="220" y="325" fill="#94a3b8" font-size="14" font-weight="bold" text-anchor="middle">Chopper</text>
+                        </g>
+
+                        <!-- 3. Atomizer Container -->
+                        <g id="comp-atomizer" class="clickable-comp cursor-pointer hover-opacity-80" opacity="1" onclick="setActiveComp('atomizer')">
+                            
+                            <!-- FLAME SETUP -->
+                            <g id="setup-flame">
+                                <path d="M400,380 L400,430 L440,430 L440,380 Z" fill="none" stroke="#94a3b8" stroke-width="2" />
+                                <path id="flame-liquid" d="M402,395 L402,428 L438,428 L438,395 Z" fill="#10b981" opacity="0.4" />
+                                <path d="M420,420 L420,330 L450,330" fill="none" stroke="#cbd5e1" stroke-width="3" />
+                                <circle id="flame-bubble" cx="420" cy="400" r="2" fill="#fff" class="bubble hidden" />
+                                <rect x="450" y="310" width="80" height="40" rx="5" fill="#475569" stroke="#94a3b8" stroke-width="2" />
+                                <rect x="430" y="270" width="120" height="40" fill="#334155" stroke="#64748b" stroke-width="2" />
+                                <text id="svg-lbl-burner" x="490" y="295" fill="#94a3b8" font-size="14" font-weight="bold" text-anchor="middle">Brander</text>
+                                
+                                <g id="flame-shape-group" style="transform-origin: 490px 270px;">
+                                    <path d="M440,270 Q460,50 490,80 Q520,50 540,270 Z" fill="url(#flameGrad)" class="flame-anim" style="mix-blend-mode: screen;" />
+                                </g>
+                                <g id="flame-atoms" class="hidden" opacity="1">
+                                    <circle id="fa1" cx="470" cy="195" r="3" fill="#fff" />
+                                    <circle id="fa2" cx="490" cy="180" r="3" fill="#fff" />
+                                    <circle id="fa3" cx="510" cy="210" r="3" fill="#fff" />
+                                    <circle id="fa4" cx="480" cy="230" r="3" fill="#fff" />
+                                </g>
+                            </g>
+
+                            <!-- FURNACE SETUP -->
+                            <g id="setup-furnace" class="hidden">
+                                <rect x="430" y="165" width="120" height="120" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="3" />
+                                <path d="M430,180 L400,180" stroke="#3b82f6" stroke-width="3" stroke-dasharray="2 2" />
+                                <path d="M550,270 L580,270" stroke="#ef4444" stroke-width="3" stroke-dasharray="2 2" />
+                                
+                                <circle id="furnace-glow" cx="490" cy="225" r="80" fill="url(#furnaceGlowGrad)" style="mix-blend-mode: screen;" class="hidden" />
+
+                                <rect id="furnace-tube" x="450" y="210" width="80" height="30" rx="2" fill="#475569" stroke="#0f172a" stroke-width="2" style="transition: fill 0.5s;" />
+                                <path d="M450,215 L530,215" stroke="#000" stroke-width="1" opacity="0.3" />
+                                <path d="M450,235 L530,235" stroke="#000" stroke-width="1" opacity="0.3" />
+                                <ellipse cx="490" cy="210" rx="5" ry="2" fill="#000" />
+                                
+                                <rect x="430" y="210" width="20" height="30" fill="#475569" stroke="#94a3b8" stroke-width="2" />
+                                <rect x="530" y="210" width="20" height="30" fill="#475569" stroke="#94a3b8" stroke-width="2" />
+                                <path d="M440,240 L440,290 L400,290" fill="none" stroke="#eab308" stroke-width="4" />
+                                <path d="M540,240 L540,290 L580,290" fill="none" stroke="#eab308" stroke-width="4" />
+
+                                <text id="svg-lbl-oven" x="490" y="310" fill="#94a3b8" font-size="14" font-weight="bold" text-anchor="middle">Grafietoven</text>
+
+                                <circle id="furnace-smoke" cx="490" cy="190" r="10" fill="#a1a1aa" class="smoke hidden" />
+                                <g id="furnace-atoms" class="hidden" opacity="0.9">
+                                    <circle cx="475" cy="225" r="3" fill="#fff" /><circle cx="490" cy="220" r="3" fill="#fff" />
+                                    <circle cx="505" cy="225" r="3" fill="#fff" /><circle cx="485" cy="230" r="3" fill="#fff" />
+                                    <circle cx="495" cy="228" r="3" fill="#fff" />
+                                </g>
+                                <path id="furnace-pipette" d="M490,170 L488,190 L490,205 L492,190 Z" fill="#cbd5e1" stroke="#64748b" />
+                            </g>
+                        </g>
+
+                        <!-- BEAM 2 -->
+                        <line id="beam-2" x1="540" y1="225" x2="680" y2="225" stroke="#10b981" stroke-width="6" class="animated-beam hidden" opacity="0.8" />
+
+                        <!-- 4. Monochromator -->
+                        <g id="comp-monochromator" class="clickable-comp cursor-pointer hover-opacity-80" opacity="1" onclick="setActiveComp('monochromator')">
+                            <rect x="680" y="140" width="140" height="170" fill="#1e293b" stroke="#64748b" stroke-width="2" rx="5" />
+                            
+                            <!-- Dynamische spleten (in en uit) -->
+                            <rect id="slit-in-top" x="675" y="140" width="10" height="81.25" fill="#0f172a" style="transition: all 0.3s;" />
+                            <rect id="slit-in-bot" x="675" y="228.75" width="10" height="81.25" fill="#0f172a" style="transition: all 0.3s;" />
+                            <rect id="slit-out-top" x="815" y="140" width="10" height="81.25" fill="#0f172a" style="transition: all 0.3s;" />
+                            <rect id="slit-out-bot" x="815" y="228.75" width="10" height="81.25" fill="#0f172a" style="transition: all 0.3s;" />
+                            
+                            <path d="M720,205 L740,245 L730,250 Z" fill="#94a3b8" />
+                            
+                            <g id="mono-light" class="hidden">
+                                <line x1="685" y1="225" x2="725" y2="225" class="mono-color" stroke="#10b981" stroke-width="4" opacity="0.6" />
+                                <line x1="735" y1="225" x2="815" y2="190" stroke="#a855f7" stroke-width="1" opacity="0.4" />
+                                <line x1="735" y1="225" x2="815" y2="260" stroke="#3b82f6" stroke-width="1" opacity="0.4" />
+                                <line x1="735" y1="225" x2="815" y2="225" class="mono-color" stroke="#10b981" stroke-width="4" opacity="0.6" />
+                            </g>
+                            <text x="750" y="335" fill="#94a3b8" font-size="14" font-weight="bold" text-anchor="middle">Monochromator</text>
+                        </g>
+
+                        <!-- 5. Detector -->
+                        <g id="comp-detector" class="clickable-comp cursor-pointer hover-opacity-80" opacity="1" onclick="setActiveComp('detector')">
+                            <rect x="850" y="185" width="60" height="80" rx="10" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+                            <text x="880" y="230" fill="#f8fafc" font-size="16" font-weight="bold" text-anchor="middle">PMT</text>
+                            <g id="det-light" class="hidden">
+                                <line id="det-beam" x1="825" y1="225" x2="850" y2="225" stroke="#10b981" stroke-width="4" opacity="0.6" />
+                            </g>
+                            <path d="M910,225 L940,225 L940,195" fill="none" stroke="#64748b" stroke-width="4" />
+                            <rect x="910" y="145" width="70" height="50" rx="5" fill="#0f172a" stroke="#475569" stroke-width="2" />
+                            <rect x="915" y="150" width="60" height="40" fill="#000" />
+                            <text id="svg-readout" x="945" y="175" fill="#ef4444" font-size="16" font-family="monospace" font-weight="bold" text-anchor="middle">0.000</text>
+                            <text x="945" y="215" fill="#94a3b8" font-size="14" font-weight="bold" text-anchor="middle">PC</text>
+                        </g>
+                    </svg>
+
+                    <div class="mt-4 text-sm text-slate-300 bg-slate-800 p-3 rounded-lg text-center border border-slate-700" id="txt-click-prompt">
+                        Klik op een component (HKL, atomizer, etc.) in het schema voor theorie.
+                    </div>
+                </div>
+
+                <!-- Theory Panel -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border min-h-220 flex flex-col justify-center">
+                    
+                    <div id="theory-content" class="hidden">
+                        <h3 id="theory-title" class="text-xl font-bold text-blue-700 border-b pb-2 mb-3">Titel</h3>
+                        <p id="theory-text" class="text-slate-700 leading-relaxed text-base mb-4">Theorie tekst</p>
+                        <div class="p-3 bg-blue-50 rounded border-blue-100">
+                            <span id="theory-tip-title" class="text-xs font-semibold text-blue-800 uppercase block mb-1">Tip titel</span>
+                            <span id="theory-tip-text" class="text-sm text-slate-700">Tip text</span>
+                        </div>
+                    </div>
+
+                    <div id="theory-empty" class="flex-col items-center justify-center text-slate-500" style="display: flex;">
+                        <svg class="mb-3" style="width: 3rem; height: 3rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <p class="text-center" id="txt-click-prompt-2">Klik op een component (HKL, atomizer, etc.) in het schema voor theorie.</p>
+                    </div>
+
+                </div>
+
+                <!-- Status Footer -->
+                <div class="flex items-center gap-3 mt-4 px-3 py-2 bg-white rounded-lg border shadow-sm">
+                    <div id="status-dot" class="status-dot bg-red-500"></div>
+                    <span class="text-sm text-slate-600 font-medium font-mono" id="txt-status-footer">
+                        Status: <span class="text-slate-800" id="val-status">Systeem standby</span>
+                    </span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State ---
+        let state = {
+            lang: 'nl',
+            aasType: 'flame',
+            activeComponent: null,
+            isLampOn: false,
+            isAspirating: false,
+            furnaceStage: 'idle',
+            atomizeStart: 0,
+            selectedElement: 'Cu',
+            concentration: 5.0,
+            interferent: 'none',
+            slitWidth: 0.5, // nm
+            flameHeight: 50,
+            currentAbs: 0.000,
+            chartData: Array(50).fill(0)
+        };
+
+        let furnaceTimeout1, furnaceTimeout2, furnaceTimeout3, furnaceTimeout4;
+
+        // --- Data ---
+        const elements = {
+            Cu: { symbol: 'Cu', nameNL: 'koper (Cu)', nameEN: 'Copper (Cu)', color: '#10b981', sensitivity: 0.120 },
+            Ca: { symbol: 'Ca', nameNL: 'calcium (Ca)', nameEN: 'Calcium (Ca)', color: '#ef4444', sensitivity: 0.080 },
+            Mg: { symbol: 'Mg', nameNL: 'magnesium (Mg)', nameEN: 'Magnesium (Mg)', color: '#a855f7', sensitivity: 0.150 },
+            Fe: { symbol: 'Fe', nameNL: 'ijzer (Fe)', nameEN: 'Iron (Fe)', color: '#f59e0b', sensitivity: 0.090 },
+            Zn: { symbol: 'Zn', nameNL: 'zink (Zn)', nameEN: 'Zinc (Zn)', color: '#06b6d4', sensitivity: 0.180 },
+            Pb: { symbol: 'Pb', nameNL: 'lood (Pb)', nameEN: 'Lead (Pb)', color: '#64748b', sensitivity: 0.030 },
+            Ni: { symbol: 'Ni', nameNL: 'nikkel (Ni)', nameEN: 'Nickel (Ni)', color: '#22c55e', sensitivity: 0.070 },
+            Mn: { symbol: 'Mn', nameNL: 'mangaan (Mn)', nameEN: 'Manganese (Mn)', color: '#d946ef', sensitivity: 0.110 },
+            Cr: { symbol: 'Cr', nameNL: 'chroom (Cr)', nameEN: 'Chromium (Cr)', color: '#eab308', sensitivity: 0.060 },
+            Ag: { symbol: 'Ag', nameNL: 'zilver (Ag)', nameEN: 'Silver (Ag)', color: '#e2e8f0', sensitivity: 0.140 }
+        };
+
+        const interferents = {
+            none: { nameNL: 'geen (demi-water)', nameEN: 'None (DI water)' },
+            PO4: { nameNL: 'fosfaat (PO₄³⁻)', nameEN: 'Phosphate (PO₄³⁻)' },
+            SO4: { nameNL: 'sulfaat (SO₄²⁻)', nameEN: 'Sulfate (SO₄²⁻)' },
+            K: { nameNL: 'kalium (K⁺)', nameEN: 'Potassium (K⁺)' }
+        };
+
+        const translations = {
+            nl: {
+                title: "AAS principe & opbouw",
+                controls: "Bedieningspaneel",
+                typeSelect: "Type AAS:",
+                flameType: "Vlam AAS",
+                furnaceType: "Grafietoven AAS",
+                lampOn: "Lamp inschakelen", lampOff: "Lamp uitschakelen",
+                aspStart: "Start monster opzuigen", aspStop: "Stop opzuigen",
+                furnStart: "Start ovenprogramma", furnRun: "Programma draait...",
+                elementSelect: "Kies element:",
+                concLblFlame: "Concentratie (mg/L - ppm):",
+                concLblFurnace: "Concentratie (µg/L - ppb):",
+                interfLbl: "Toegevoegde matrix (interferentie):",
+                slitWidthLbl: "Spleetbreedte (nm):",
+                flameHeightLbl: "Observatiehoogte vlam:",
+                signal: "Real-time signaal",
+                clickPrompt: "Klik op een component (HKL, atomizer, etc.) in het schema voor theorie en vergelijkingen.",
+                status: "Status:",
+                statusStandby: "Systeem standby",
+                statusLampOn: "Lamp aan, wacht op monster",
+                statusMeasuringFlame: "Meting actief (continue verneveling)",
+                statusFurnace: {
+                    idle: "Oven standby. Wacht op injectie.",
+                    drying: "Stap 1: Drogen (~110°C). Oplosmiddel verdampt.",
+                    ashing: "Stap 2: Verassen (~600°C). Matrix verbrandt.",
+                    atomizing: "Stap 3: Atomiseren (~2200°C). Meting! 📈",
+                    cleaning: "Stap 4: Schoonbranden (~2600°C)."
+                },
+                components: {
+                    hcl: { name: "Holle kathodelamp (HKL)", theory: "Zendt een smal emissiespectrum uit specifiek voor het gekozen element.", tipTitle: "HBO tip: lijnverbreding", tipText: "De emissielijn van de HKL is smaller dan de absorptielijn van de atomen. Dit garandeert dat de wet van Lambert-Beer geldig blijft." },
+                    chopper: { name: "Chopper (roterende sector)", theory: "Onderbreekt de lichtbundel periodiek. De elektronica filtert het resulterende wisselstroomsignaal, waardoor continue achtergrondstraling geëlimineerd wordt.", tipTitle: "Signaalverwerking", tipText: "Vooral bij de grafietoven is dit cruciaal: de oven gloeit tijdens atomisatie witheet. Zonder chopper zou de detector compleet overstuurd raken." },
+                    atomizer_flame: { name: "Verstuiver & vlam", theory: "Het monster wordt continu verstuifd tot een aerosol. In de vlam verdampt het oplosmiddel en dissociëren de moleculen tot vrije atomen.", tipTitle: "Vlam vs Oven", tipText: "Vlam is snel en goedkoop, maar inefficiënt: ~90% verdwijnt in de afvoer, en de verblijftijd is kort (milliseconden). LOD: mg/L (ppm)." },
+                    atomizer_furnace: { name: "Grafietoven (GFAAS)", theory: "Een klein volume (bv. 20 µL) wordt geïnjecteerd. Via een stroomstoot wordt de buis in stappen verhit: drogen, verassen en razendsnel atomiseren.", tipTitle: "Vlam vs Oven", tipText: "De atoomwolk blijft secondenlang in de buis opgesloten; gevoeligheid is 100 tot 1000 keer hoger dan vlam-AAS. LOD: µg/L (ppb)." },
+                    monochromator: { name: "Monochromator", theory: "Bestaat uit intreespleet, tralie en uittreespleet. Isoleert de resonantielijn van het element.", tipTitle: "Spectrale resolutie & Spleetbreedte", tipText: "Te smalle spleet: te weinig licht bereikt de detector, dus veel ruis op je signaal. Te brede spleet: je vangt storend licht of andere emissielijnen, waardoor de netto absorbantie omlaag gaat (spectrale interferentie)." },
+                    detector: { name: "Detector (PMT) & uitlezing", theory: "Meet de intensiteit van doorgelaten licht (I) en berekent de absorbantie (E).", tipTitle: "Wet van Lambert-Beer", tipText: "E = -log(I / I₀) = ε · l · c. In GFAAS piekt de concentratie 'c' lokaal enorm door langere verblijftijd." }
+                }
+            },
+            en: {
+                title: "AAS principle & components",
+                controls: "Control Panel",
+                typeSelect: "AAS Type:",
+                flameType: "Flame AAS",
+                furnaceType: "Graphite Furnace AAS",
+                lampOn: "Turn Lamp On", lampOff: "Turn Lamp Off",
+                aspStart: "Start Sample Aspiration", aspStop: "Stop Aspiration",
+                furnStart: "Start Furnace Program", furnRun: "Program running...",
+                elementSelect: "Select Element:",
+                concLblFlame: "Concentration (mg/L - ppm):",
+                concLblFurnace: "Concentration (µg/L - ppb):",
+                interfLbl: "Added Matrix (Interference):",
+                slitWidthLbl: "Slit width (nm):",
+                flameHeightLbl: "Flame Observation Height:",
+                signal: "Real-time Signal",
+                clickPrompt: "Click a component (HCL, atomizer, etc.) in the diagram for theory and comparisons.",
+                status: "Status:",
+                statusStandby: "System Standby",
+                statusLampOn: "Lamp On, waiting for sample",
+                statusMeasuringFlame: "Measurement Active (continuous aspiration)",
+                statusFurnace: {
+                    idle: "Furnace standby. Awaiting injection.",
+                    drying: "Step 1: Drying (~110°C). Solvent evaporates.",
+                    ashing: "Step 2: Ashing (~600°C). Matrix burns off.",
+                    atomizing: "Step 3: Atomization (~2200°C). Measuring! 📈",
+                    cleaning: "Step 4: Cleaning (~2600°C)."
+                },
+                components: {
+                    hcl: { name: "Hollow Cathode Lamp (HCL)", theory: "Emits a narrow emission spectrum specific to the chosen element.", tipTitle: "Pro Tip: Line Broadening", tipText: "The HCL emission line is narrower than the absorption line of the atoms. Guarantees Beer-Lambert Law validity." },
+                    chopper: { name: "Chopper (Rotating Sector)", theory: "Periodically interrupts the light beam. Eliminates continuous background radiation from the flame or glowing furnace.", tipTitle: "Signal Processing", tipText: "Crucial for GFAAS: the tube glows white-hot. Without a chopper, the detector would be saturated by thermal emission." },
+                    atomizer_flame: { name: "Nebulizer & Flame", theory: "Sample is continuously nebulized. Solvent evaporates and molecules dissociate into free atoms, giving a steady signal.", tipTitle: "Flame vs Furnace", tipText: "Fast and cheap, but inefficient: ~90% goes down the drain. Atom residence time is very short. LOD: mg/L (ppm)." },
+                    atomizer_furnace: { name: "Graphite Furnace (GFAAS)", theory: "Small volume injected. Electrically heated in stages: drying, ashing, rapid atomization. Yields a transient peak signal.", tipTitle: "Flame vs Furnace", tipText: "Atom cloud is trapped for seconds, sensitivity is 100-1000x higher than flame. LOD: µg/L (ppb)." },
+                    monochromator: { name: "Monochromator", theory: "Consists of entrance slit, grating, and exit slit. Isolates the element's resonance line.", tipTitle: "Spectral Resolution & Slit Width", tipText: "Too narrow: weak light hits detector causing noisy signal. Too wide: captures stray light or multiple emission lines, artificially lowering absorbance (spectral interference)." },
+                    detector: { name: "Detector (PMT) & Readout", theory: "Measures transmitted light (I) and calculates absorbance (A).", tipTitle: "Beer-Lambert Law", tipText: "A = -log(I / I₀) = ε · l · c. In GFAAS, atom density is much higher, causing concentration 'c' to peak enormously." }
+                }
+            }
+        };
+
+        // --- Core Functions ---
+        function setLang(l) {
+            state.lang = l;
+            document.getElementById('btn-lang-nl').className = `btn-lang px-3 py-1 text-sm rounded ${l === 'nl' ? 'active' : ''}`;
+            document.getElementById('btn-lang-en').className = `btn-lang px-3 py-1 text-sm rounded ${l === 'en' ? 'active' : ''}`;
+            renderTexts();
+        }
+
+        function setAasType(type) {
+            if (state.furnaceStage !== 'idle' && type !== 'furnace') {
+                return;
+            }
+            state.aasType = type;
+            state.isAspirating = false;
+            state.furnaceStage = 'idle';
+            state.currentAbs = 0;
+            state.chartData = Array(50).fill(0);
+            state.concentration = type === 'flame' ? 5.0 : 50.0;
+            
+            document.getElementById('slider-conc-flame').value = state.concentration;
+            document.getElementById('slider-conc-furnace').value = state.concentration;
+            document.getElementById('val-conc-flame').innerText = state.concentration.toFixed(1);
+            document.getElementById('val-conc-furnace').innerText = state.concentration.toFixed(1);
+            
+            updateUI();
+        }
+
+        function toggleLamp() {
+            state.isLampOn = !state.isLampOn;
+            if(!state.isLampOn && state.aasType === 'flame') state.isAspirating = false;
+            updateUI();
+        }
+
+        function toggleAction() {
+            if (state.aasType === 'flame') {
+                state.isAspirating = !state.isAspirating;
+                updateUI();
+            } else {
+                runFurnaceProgram();
+            }
+        }
+
+        function runFurnaceProgram() {
+            if (state.furnaceStage !== 'idle' || !state.isLampOn) return;
+            
+            state.furnaceStage = 'drying';
+            updateUI();
+
+            clearTimeout(furnaceTimeout1); clearTimeout(furnaceTimeout2); clearTimeout(furnaceTimeout3); clearTimeout(furnaceTimeout4);
+
+            furnaceTimeout1 = setTimeout(() => { state.furnaceStage = 'ashing'; updateUI(); }, 2000);
+            furnaceTimeout2 = setTimeout(() => { state.furnaceStage = 'atomizing'; state.atomizeStart = Date.now(); updateUI(); }, 4500);
+            furnaceTimeout3 = setTimeout(() => { state.furnaceStage = 'cleaning'; updateUI(); }, 6500);
+            furnaceTimeout4 = setTimeout(() => { state.furnaceStage = 'idle'; state.atomizeStart = 0; updateUI(); }, 8000);
+        }
+
+        function changeElement(val) { state.selectedElement = val; updateUI(); }
+        function changeConcentration(val) { 
+            state.concentration = parseFloat(val); 
+            document.getElementById('val-conc-flame').innerText = state.concentration.toFixed(1);
+            document.getElementById('val-conc-furnace').innerText = state.concentration.toFixed(1);
+        }
+        function changeInterferent(val) { state.interferent = val; }
+        function changeSlitWidth(val) {
+            state.slitWidth = parseFloat(val);
+            document.getElementById('val-slit-width').innerText = state.slitWidth.toFixed(1);
+            updateSVGVisuals();
+        }
+        function changeFlameHeight(val) { 
+            state.flameHeight = parseInt(val); 
+            document.getElementById('val-flame-height').innerText = state.flameHeight + '%';
+        }
+        function setActiveComp(comp) { state.activeComponent = comp; updateUI(); }
+
+        // --- Render functions ---
+        function renderTexts() {
+            const t = translations[state.lang];
+            
+            document.getElementById('txt-title').innerText = t.title;
+            document.getElementById('txt-controls').innerText = t.controls;
+            document.getElementById('txt-type-select').innerText = t.typeSelect;
+            document.getElementById('btn-type-flame').innerText = t.flameType;
+            document.getElementById('btn-type-furnace').innerText = t.furnaceType;
+            document.getElementById('txt-element').innerText = t.elementSelect;
+            document.getElementById('txt-conc-flame').innerText = t.concLblFlame;
+            document.getElementById('txt-conc-furnace').innerText = t.concLblFurnace;
+            document.getElementById('txt-interf').innerText = t.interfLbl;
+            document.getElementById('txt-slit-width').innerText = t.slitWidthLbl;
+            document.getElementById('txt-flame-height').innerText = t.flameHeightLbl;
+            document.getElementById('txt-signal').innerText = t.signal;
+            document.getElementById('txt-click-prompt').innerText = t.clickPrompt;
+            document.getElementById('txt-click-prompt-2').innerText = t.clickPrompt;
+
+            const elSelect = document.getElementById('select-element');
+            elSelect.innerHTML = '';
+            for (const key in elements) {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.innerText = state.lang === 'nl' ? elements[key].nameNL : elements[key].nameEN;
+                if(key === state.selectedElement) opt.selected = true;
+                elSelect.appendChild(opt);
+            }
+
+            const intSelect = document.getElementById('select-interferent');
+            intSelect.innerHTML = '';
+            for (const key in interferents) {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.innerText = state.lang === 'nl' ? interferents[key].nameNL : interferents[key].nameEN;
+                if(key === state.interferent) opt.selected = true;
+                intSelect.appendChild(opt);
+            }
+
+            document.getElementById('svg-lbl-hcl').innerText = state.lang === 'nl' ? 'HKL' : 'HCL';
+            document.getElementById('svg-lbl-burner').innerText = state.lang === 'nl' ? 'Brander' : 'Burner';
+            document.getElementById('svg-lbl-oven').innerText = state.lang === 'nl' ? 'Grafietoven' : 'Graphite Furnace';
+
+            updateUI();
+        }
+
+        function updateUI() {
+            const t = translations[state.lang];
+
+            document.getElementById('btn-type-flame').className = `btn-type py-1-5 text-sm rounded ${state.aasType === 'flame' ? 'active' : ''}`;
+            document.getElementById('btn-type-furnace').className = `btn-type py-1-5 text-sm rounded ${state.aasType === 'furnace' ? 'active' : ''}`;
+
+            const btnLamp = document.getElementById('btn-lamp');
+            btnLamp.innerText = state.isLampOn ? t.lampOff : t.lampOn;
+            btnLamp.className = `btn-lamp py-2 ${state.isLampOn ? 'on' : 'off'}`;
+
+            const btnAction = document.getElementById('btn-action');
+            btnAction.disabled = !state.isLampOn || (state.aasType === 'furnace' && state.furnaceStage !== 'idle');
+            
+            if (state.aasType === 'flame') {
+                btnAction.innerText = state.isAspirating ? t.aspStop : t.aspStart;
+                btnAction.className = `btn-action py-2 ${state.isAspirating ? 'red' : 'green'}`;
+            } else {
+                btnAction.innerText = state.furnaceStage !== 'idle' ? t.furnRun : t.furnStart;
+                btnAction.className = `btn-action py-2 ${state.furnaceStage !== 'idle' ? 'orange' : 'purple'}`;
+            }
+
+            document.getElementById('wrapper-conc-flame').classList.toggle('hidden', state.aasType !== 'flame');
+            document.getElementById('wrapper-conc-furnace').classList.toggle('hidden', state.aasType !== 'furnace');
+            document.getElementById('wrapper-flame-height').classList.toggle('hidden', state.aasType !== 'flame');
+
+            let mappedComp = state.activeComponent;
+            if (mappedComp === 'atomizer') mappedComp = state.aasType === 'flame' ? 'atomizer_flame' : 'atomizer_furnace';
+            
+            if (mappedComp && t.components[mappedComp]) {
+                const data = t.components[mappedComp];
+                document.getElementById('theory-title').innerText = data.name;
+                document.getElementById('theory-text').innerText = data.theory;
+                document.getElementById('theory-tip-title').innerText = data.tipTitle;
+                document.getElementById('theory-tip-text').innerText = data.tipText;
+                document.getElementById('theory-content').classList.remove('hidden');
+                document.getElementById('theory-empty').style.display = 'none';
+            } else {
+                document.getElementById('theory-content').classList.add('hidden');
+                document.getElementById('theory-empty').style.display = 'flex';
+            }
+
+            let statusTxt = t.statusStandby;
+            let dotColor = 'bg-red-500';
+            let dotPulse = false;
+
+            if (state.isLampOn) {
+                if (state.aasType === 'flame') {
+                    statusTxt = state.isAspirating ? t.statusMeasuringFlame : t.statusLampOn;
+                    dotColor = state.isAspirating ? 'bg-green-500' : 'bg-amber-400';
+                    dotPulse = state.isAspirating;
+                } else {
+                    statusTxt = t.statusFurnace[state.furnaceStage];
+                    dotColor = state.furnaceStage !== 'idle' ? 'bg-orange-500' : 'bg-amber-400';
+                    dotPulse = state.furnaceStage === 'atomizing';
+                }
+            }
+            document.getElementById('val-status').innerText = statusTxt;
+            document.getElementById('status-dot').className = `status-dot ${dotColor} ${dotPulse ? 'pulse' : ''}`;
+
+            updateSVGVisuals();
+        }
+
+        function updateSVGVisuals() {
+            const elColor = elements[state.selectedElement].color;
+            const conc = state.concentration;
+            const isAspirating = state.isAspirating;
+            const type = state.aasType;
+            const isLampOn = state.isLampOn;
+            const fStage = state.furnaceStage;
+
+            // Opacities components
+            const comps = ['hcl', 'chopper', 'atomizer', 'monochromator', 'detector'];
+            comps.forEach(c => {
+                const el = document.getElementById(`comp-${c}`);
+                if (!state.activeComponent || state.activeComponent === c) el.setAttribute('opacity', '1');
+                else el.setAttribute('opacity', '0.3');
+            });
+
+            // 1. HCL
+            document.getElementById('hcl-cathode').setAttribute('stroke', elColor);
+            document.getElementById('hcl-glow').setAttribute('fill', elColor);
+            document.getElementById('hcl-glow').classList.toggle('hidden', !isLampOn);
+
+            // 2. Chopper & Beam 1
+            document.getElementById('beam-1').setAttribute('stroke', elColor);
+            document.getElementById('beam-1').classList.toggle('hidden', !isLampOn);
+            document.getElementById('chopper-disk').classList.toggle('chopper-spin', isLampOn);
+            document.getElementById('chopper-blade').classList.toggle('chopper-spin', isLampOn);
+
+            // 3. Atomizer
+            document.getElementById('setup-flame').classList.toggle('hidden', type !== 'flame');
+            document.getElementById('setup-furnace').classList.toggle('hidden', type !== 'furnace');
+
+            if (type === 'flame') {
+                document.getElementById('flame-liquid').setAttribute('fill', state.interferent !== 'none' ? '#cbd5e1' : elColor);
+                document.getElementById('flame-liquid').setAttribute('d', isAspirating ? "M402,410 L402,428 L438,428 L438,410 Z" : "M402,395 L402,428 L438,428 L438,395 Z");
+                document.getElementById('flame-bubble').classList.toggle('hidden', !isAspirating);
+                
+                document.getElementById('flame-shape-group').style.transform = `scaleY(${0.4 + (state.flameHeight / 100)})`;
+                document.getElementById('fg-stop2').setAttribute('stop-color', isAspirating && conc > 0 ? elColor : "#3b82f6");
+                document.getElementById('fg-stop3').setAttribute('stop-color', isAspirating && conc > 0 ? elColor : "#60a5fa");
+
+                const fatoms = document.getElementById('flame-atoms');
+                fatoms.classList.toggle('hidden', !(isAspirating && conc > 0));
+                fatoms.setAttribute('opacity', Math.min(conc / 5, 1));
+                
+                document.getElementById('fa1').setAttribute('cy', 270 - state.flameHeight * 1.5);
+                document.getElementById('fa2').setAttribute('cy', 270 - state.flameHeight * 1.8);
+                document.getElementById('fa3').setAttribute('cy', 270 - state.flameHeight * 1.2);
+                document.getElementById('fa4').setAttribute('cy', 270 - state.flameHeight * 0.8);
+            } else {
+                let fColor = "#475569", fGlow = 0;
+                if (fStage === 'ashing') { fColor = "#7f1d1d"; fGlow = 0.2; }
+                else if (fStage === 'atomizing') { fColor = "#fef08a"; fGlow = 0.8; }
+                else if (fStage === 'cleaning') { fColor = "#ffffff"; fGlow = 1.0; }
+
+                document.getElementById('furnace-tube').setAttribute('fill', fColor);
+                const glow = document.getElementById('furnace-glow');
+                if (fStage !== 'idle' && fStage !== 'drying') {
+                    glow.classList.remove('hidden');
+                    document.getElementById('fgg-stop1').setAttribute('stop-color', fColor);
+                    document.getElementById('fgg-stop1').setAttribute('stop-opacity', fGlow);
+                    document.getElementById('fgg-stop2').setAttribute('stop-color', fColor);
+                } else {
+                    glow.classList.add('hidden');
+                }
+
+                document.getElementById('furnace-smoke').classList.toggle('hidden', fStage !== 'ashing');
+                document.getElementById('furnace-atoms').classList.toggle('hidden', !(fStage === 'atomizing' && conc > 0));
+            }
+
+            // Beam 2
+            const beam2 = document.getElementById('beam-2');
+            beam2.classList.toggle('hidden', !isLampOn);
+            if (isLampOn) {
+                beam2.setAttribute('x1', type === 'flame' ? "540" : "550");
+                beam2.setAttribute('stroke', elColor);
+                const isAbsorbing = (type === 'flame' && isAspirating && conc > 0) || (type === 'furnace' && fStage === 'atomizing');
+                beam2.setAttribute('stroke-width', isAbsorbing ? Math.max(1, 6 - (state.currentAbs * 3)) : "6");
+                beam2.setAttribute('opacity', isAbsorbing ? Math.max(0.1, 0.8 - state.currentAbs) : "0.8");
+            }
+
+            // 4. Monochromator (Dynamische Spleetbreedte Animaties)
+            const gap = state.slitWidth * 15; // 0.1nm = 1.5px gap, 2.0nm = 30px gap
+            const center = 225;
+            const topH = Math.max(0, center - gap/2 - 140);
+            const botY = center + gap/2;
+            const botH = Math.max(0, 310 - botY);
+
+            ['slit-in-top', 'slit-out-top'].forEach(id => document.getElementById(id).setAttribute('height', topH));
+            ['slit-in-bot', 'slit-out-bot'].forEach(id => {
+                document.getElementById(id).setAttribute('y', botY);
+                document.getElementById(id).setAttribute('height', botH);
+            });
+
+            document.getElementById('mono-light').classList.toggle('hidden', !isLampOn);
+            document.getElementById('det-light').classList.toggle('hidden', !isLampOn);
+
+            if (isLampOn) {
+                document.querySelectorAll('.mono-color').forEach(el => {
+                    el.setAttribute('stroke', elColor);
+                    el.setAttribute('stroke-width', state.currentAbs > 0.1 ? "2" : "4");
+                });
+                document.getElementById('det-beam').setAttribute('stroke', elColor);
+                document.getElementById('det-beam').setAttribute('stroke-width', state.currentAbs > 0.1 ? "2" : "4");
+                document.getElementById('svg-readout').setAttribute('fill', "#10b981");
+            } else {
+                document.getElementById('svg-readout').setAttribute('fill', "#ef4444");
+            }
+            document.getElementById('svg-readout').textContent = state.currentAbs.toFixed(3);
+        }
+
+        // --- Measurement Loop ---
+        setInterval(() => {
+            let nextAbs = 0;
+            
+            if (state.isLampOn) {
+                let baseAbs = elements[state.selectedElement].sensitivity * (state.aasType === 'flame' ? state.concentration : state.concentration / 10);
+                
+                // 1. Matrix Interferenties
+                let interferenceFactor = 1.0;
+                if (state.interferent === 'PO4') {
+                    if (state.selectedElement === 'Ca') interferenceFactor = state.aasType === 'flame' ? 0.20 : 0.40;
+                    if (state.selectedElement === 'Mg') interferenceFactor = 0.35;
+                }
+                if (state.interferent === 'SO4') {
+                    if (state.selectedElement === 'Ca') interferenceFactor = 0.50;
+                    if (state.selectedElement === 'Fe') interferenceFactor = 0.80;
+                }
+                if (state.interferent === 'K') {
+                    if (state.selectedElement === 'Ca' || state.selectedElement === 'Mg') interferenceFactor = 1.15;
+                }
+                baseAbs *= interferenceFactor;
+
+                // 2. Spectrale Interferenties (Effect van spleetbreedte)
+                // Als de spleet te breed wordt (> 0.5 nm), valt er niet-geabsorbeerd licht op de detector, wat het pieksignaal verlaagt.
+                let slitAbsorbanceFactor = 1.0;
+                if (state.slitWidth > 0.5) {
+                    slitAbsorbanceFactor = Math.max(0.1, 1.0 - (state.slitWidth - 0.5) * 0.4);
+                }
+                baseAbs *= slitAbsorbanceFactor;
+
+                // 3. Atomisatie Signaal (Vlam / Oven)
+                if (state.aasType === 'flame' && state.isAspirating) {
+                    const heightFactor = Math.exp(-Math.pow((state.flameHeight - 50) / 25, 2));
+                    nextAbs = baseAbs * heightFactor;
+                } 
+                else if (state.aasType === 'furnace' && state.furnaceStage === 'atomizing') {
+                    const elapsed = (Date.now() - state.atomizeStart) / 1000;
+                    const peakCenter = 0.8;
+                    const peakWidth = 0.3;
+                    if (elapsed < 2.0) {
+                        const factor = Math.exp(-Math.pow((elapsed - peakCenter) / peakWidth, 2));
+                        nextAbs = baseAbs * factor * 2.5; 
+                    }
+                }
+                
+                // 4. Ruis Generatie (afhankelijk van signaal & spleetbreedte)
+                let noiseBase = 0.005; // Standaard ruis
+                if (state.slitWidth < 0.5) {
+                    // Bij te smalle spleet komt er nauwelijks licht doorheen, SNR verslechtert dramatisch (meer ruis)
+                    noiseBase = 0.005 * (0.5 / Math.max(0.05, state.slitWidth));
+                } else if (state.slitWidth > 1.0 && state.aasType === 'flame') {
+                    // Bij te brede spleet in een vlam pikt de detector emissieruis uit de vlam op
+                    noiseBase += (state.slitWidth - 1.0) * 0.01;
+                }
+
+                const noise = (Math.random() * noiseBase * 2) - noiseBase;
+                nextAbs += noise;
+                if (nextAbs < 0) nextAbs = 0;
+            }
+            
+            state.currentAbs = nextAbs;
+            state.chartData.push(nextAbs);
+            if (state.chartData.length > 50) state.chartData.shift();
+            
+            // Update Chart SVG
+            const maxChartVal = 2.5; 
+            const points = state.chartData.map((val, i) => {
+                const x = (i / 49) * 200; 
+                const y = 80 - (Math.min(val, maxChartVal) / maxChartVal) * 80; 
+                return `${x},${y}`;
+            }).join(' ');
+            
+            document.getElementById('chart-line').setAttribute('points', points);
+            document.getElementById('chart-line').setAttribute('stroke', state.isLampOn ? "#16a34a" : "#ef4444");
+            
+            document.getElementById('readout-digital').innerText = nextAbs.toFixed(3);
+            document.getElementById('readout-digital').className = `text-2xl font-mono font-bold ${state.isLampOn ? 'text-green-600' : 'text-red-500'}`;
+
+            // Refresh de spleet/beam visuals elke tik als de lamp aan is (niet heel intensief in Vanilla JS)
+            updateSVGVisuals();
+        }, 100);
+
+        // --- Initialize ---
+        renderTexts();
+    </script>
+</body>
+</html>
