@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Educational STEM Vibe Coded Apps</title>
+    <style>
+        :root {
+            /* KLEURENPALET: Licht & Groen */
+            --bg-color: #f0fdf4;       /* Heel licht mint groen */
+            --card-bg: #ffffff;        /* Wit voor de kaarten */
+            --text-main: #1e293b;      /* Donkergrijs voor leesbaarheid */
+            --text-muted: #64748b;     /* Iets lichter grijs */
+            
+            --accent: #10b981;         /* Emerald Green */
+            --accent-hover: #059669;   /* Donkerder groen voor hover */
+            
+            /* Verloop van Groen naar Blauw */
+            --gradient: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+            
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+
+        /* Language Toggle Button */
+        .lang-switch {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--accent);
+            box-shadow: var(--shadow);
+            transition: all 0.2s;
+            z-index: 100;
+        }
+        .lang-switch:hover {
+            transform: scale(1.05);
+            background-color: #f1f5f9;
+        }
+
+        /* Header Section */
+        header {
+            text-align: center;
+            padding: 80px 20px 40px;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin: 0 0 10px 0;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.25rem;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
+        /* Grid Layout */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+            width: 90%;
+            max-width: 1200px;
+            padding-bottom: 80px;
+        }
+
+        /* App Card Styling */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 32px;
+            transition: all 0.3s ease;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--accent);
+        }
+
+        /* Circle accent behind icon */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 120px;
+            height: 120px;
+            background: var(--accent);
+            opacity: 0.1; 
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .card:hover::before {
+            transform: scale(2.5);
+            opacity: 0.15;
+        }
+
+        .icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        .card h2 {
+            margin: 0 0 12px 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 24px;
+            flex-grow: 1;
+        }
+
+        /* Button Styling */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            background: var(--gradient);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: opacity 0.2s, transform 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 40px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+            width: 100%;
+            box-sizing: border-box;
+            background-color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Language Toggle Button -->
+    <button class="lang-switch" onclick="toggleLanguage()">🇳🇱 NL / EN 🇬🇧</button>
+
+    <header>
+        <h1 id="page-title">...</h1>
+        <p class="subtitle" id="page-subtitle">...</p>
+    </header>
+
+    <div class="app-grid">
+
+        <!-- Card 1: AAS Simulator (A) -->
+        <article class="card">
+            <div class="icon">⚛️</div> 
+            <h2 id="card1-title">...</h2>
+            <p id="card1-desc">...</p>
+            <a href="#" id="card1-link" class="btn">Launch App</a>
+        </article>
+
+        <!-- Card 2: CSTR PID Controller (C) -->
+        <article class="card">
+            <div class="icon">🎛️</div> 
+            <h2 id="card2-title">...</h2>
+            <p id="card2-desc">...</p>
+            <a href="#" id="card2-link" class="btn">Launch App</a>
+        </article>
+
+        <!-- Card 3: Filtration (F) -->
+        <article class="card">
+            <div class="icon">⚗️</div> 
+            <h2 id="card3-title">...</h2>
+            <p id="card3-desc">...</p>
+            <a href="#" id="card3-link" class="btn">Launch App</a>
+        </article>
+
+        <!-- Card 4: Heat Exchanger (H) -->
+        <article class="card">
+            <div class="icon">🔄</div> 
+            <h2 id="card4-title">...</h2>
+            <p id="card4-desc">...</p>
+            <a href="#" id="card4-link" class="btn">Launch App</a>
+        </article>
+
+        <!-- Card 5: Heat Pump (H) -->
+        <article class="card">
+            <div class="icon">♨️</div> 
+            <h2 id="card5-title">...</h2>
+            <p id="card5-desc">...</p>
+            <a href="#" id="card5-link" class="btn">Launch App</a>
+        </article>
+
+        <!-- Card 6: MoodyMaster (M) -->
+        <article class="card">
+            <div class="icon">📉</div> 
+            <h2 id="card6-title">...</h2>
+            <p id="card6-desc">...</p>
+            <a href="#" id="card6-link" class="btn">Launch App</a>
+        </article>
+
+        <!-- Card 7: PhysChemCalc (P) -->
+        <article class="card">
+            <div class="icon">🧮</div> 
+            <h2 id="card7-title">...</h2>
+            <p id="card7-desc">...</p>
+            <a href="#" id="card7-link" class="btn">Launch App</a>
+        </article>
+
+    </div>
+
+    <footer>
+        <p id="footer-text">...</p>
+    </footer>
+
+    <!-- JAVASCRIPT CONFIGURATION -->
+    <script>
+        // ==========================================
+        // CONFIGURATIE: PAS HIER JE LINKS AAN
+        // ==========================================
+        const appConfig = {
+            urls: {
+                aas: "AAS-simulator/",                    
+                cstr: "PID-controller/",                  
+                filtration: "Filtration/",      
+                heatExchanger: "Heat-exchanger/", 
+                heatPump: "Heatpump/",          
+                moodyMaster: "Moodymaster/",
+                physChemCalc: "PhysChem-integration/"
+            },
+            
+            // HIERONDER DE TEKSTEN VOOR BEIDE TALEN
+            content: {
+                en: {
+                    title: "Educational STEM Apps",
+                    subtitle: "A collection of interactive science and engineering tools.<br>Designed with <strong>Vibe Coding</strong> & Google Gemini.",
+                    btnText: "Launch App",
+                    
+                    // Card 1: AAS (A)
+                    c1_title: "AAS Simulator",
+                    c1_desc: "Schematic explanation of the setup and principles behind Flame and Graphite Furnace Atomic Absorption Spectroscopy.",
+
+                    // Card 2: CSTR (C)
+                    c2_title: "CSTR PID Controller",
+                    c2_desc: "Interactive simulation of a Continuously Stirred Tank Reactor managed by a Proportional-Integral-Derivative controller.",
+
+                    // Card 3: Filtration (F)
+                    c3_title: "Filtration Sim",
+                    c3_desc: "Analyze the performance of a filter press. Adjust process parameters to see how they impact filtration efficiency and output.",
+                    
+                    // Card 4: Heat Exchanger (H)
+                    c4_title: "Heat Exchanger",
+                    c4_desc: "Visualize the thermodynamics inside a heat exchanger. Understand temperature profiles and heat transfer principles.",
+                    
+                    // Card 5: Heat Pump (H)
+                    c5_title: "Heat Pump",
+                    c5_desc: "Interactive explanation of the heat pump cycle. Learn how energy is moved from a low to a high temperature source.",
+                    
+                    // Card 6: MoodyMaster (M)
+                    c6_title: "MoodyMaster",
+                    c6_desc: "Your digital companion for fluid mechanics. Use interactive Moody diagrams for calculations and practice exercises.",
+
+                    // Card 7: PhysChemCalc (P)
+                    c7_title: "PhysChemCalc",
+                    c7_desc: "Practice integrating functions with interactive physical chemistry cases. Bridge the gap between mathematics and chemistry.",
+                    
+                    footer: "© 2026 RW, Educational STEM Vibe Coded Apps. Built stand-alone with HTML/CSS/JS."
+                },
+                
+                nl: {
+                    title: "Educatieve STEM Apps",
+                    subtitle: "Een verzameling interactieve tools voor wetenschap en techniek.<br>Ontworpen met <strong>Vibe Coding</strong> & Google Gemini.",
+                    btnText: "Start App",
+
+                    // Card 1: AAS (A)
+                    c1_title: "AAS Simulator",
+                    c1_desc: "App die schematisch de opbouw en het principe van vlam- en grafietoven AAS uitlegt.",
+
+                    // Card 2: CSTR (C)
+                    c2_title: "CSTR PID Regelaar",
+                    c2_desc: "Interactieve simulatie van een continu geroerde tankreactor beheerd door een proportioneel-integraal-afgeleide regelaar.",
+                    
+                    // Card 3: Filtratie (F)
+                    c3_title: "Filtratiesimulator",
+                    c3_desc: "Analyseer de prestaties van een filterpers. Pas procesparameters aan om het effect op efficiëntie en output te zien.",
+                    
+                    // Card 4: Warmtewisselaar (W)
+                    c4_title: "Warmtewisselaar",
+                    c4_desc: "Visualiseer de thermodynamica in een warmtewisselaar. Begrijp temperatuurprofielen en warmteoverdrachtprincipes.",
+                    
+                    // Card 5: Warmtepomp (W)
+                    c5_title: "Warmtepomp",
+                    c5_desc: "Interactieve uitleg van de warmtepompcyclus. Leer hoe energie wordt verplaatst van een lage naar een hoge temperatuurbron.",
+                    
+                    // Card 6: MoodyMaster (M)
+                    c6_title: "MoodyMaster",
+                    c6_desc: "Jouw digitale partner voor stromingsleer. Gebruik interactieve Moody-diagrammen voor berekeningen en oefeningen.",
+
+                    // Card 7: PhysChemCalc (P)
+                    c7_title: "PhysChemCalc",
+                    c7_desc: "Oefen met het integreren van functies, waarbij de casussen zijn geschreven in de context van de fysische chemie.",
+                    
+                    footer: "© 2026 RW, Educatieve STEM Vibe Coded Apps. Gebouwd als standalone HTML/CSS/JS."
+                }
+            }
+        };
+
+        // ==========================================
+        // LOGICA
+        // ==========================================
+        let currentLang = 'en'; // Starttaal
+
+        function updateContent() {
+            const t = appConfig.content[currentLang];
+            const u = appConfig.urls;
+
+            // Algemene teksten
+            document.getElementById('page-title').innerHTML = t.title;
+            document.getElementById('page-subtitle').innerHTML = t.subtitle;
+            document.getElementById('footer-text').innerText = t.footer;
+
+            // Mapping van data naar de kaarten (Op alfabetische volgorde)
+            
+            // 1. AAS
+            document.getElementById('card1-title').innerText = t.c1_title;
+            document.getElementById('card1-desc').innerText = t.c1_desc;
+            const btn1 = document.getElementById('card1-link');
+            btn1.innerText = t.btnText;
+            btn1.href = u.aas;
+
+            // 2. CSTR
+            document.getElementById('card2-title').innerText = t.c2_title;
+            document.getElementById('card2-desc').innerText = t.c2_desc;
+            const btn2 = document.getElementById('card2-link');
+            btn2.innerText = t.btnText;
+            btn2.href = u.cstr;
+
+            // 3. Filtration
+            document.getElementById('card3-title').innerText = t.c3_title;
+            document.getElementById('card3-desc').innerText = t.c3_desc;
+            const btn3 = document.getElementById('card3-link');
+            btn3.innerText = t.btnText;
+            btn3.href = u.filtration;
+
+            // 4. Heat Exchanger
+            document.getElementById('card4-title').innerText = t.c4_title;
+            document.getElementById('card4-desc').innerText = t.c4_desc;
+            const btn4 = document.getElementById('card4-link');
+            btn4.innerText = t.btnText;
+            btn4.href = u.heatExchanger;
+
+            // 5. Heat Pump
+            document.getElementById('card5-title').innerText = t.c5_title;
+            document.getElementById('card5-desc').innerText = t.c5_desc;
+            const btn5 = document.getElementById('card5-link');
+            btn5.innerText = t.btnText;
+            btn5.href = u.heatPump;
+
+            // 6. MoodyMaster
+            document.getElementById('card6-title').innerText = t.c6_title;
+            document.getElementById('card6-desc').innerText = t.c6_desc;
+            const btn6 = document.getElementById('card6-link');
+            btn6.innerText = t.btnText;
+            btn6.href = u.moodyMaster;
+
+            // 7. PhysChemCalc
+            document.getElementById('card7-title').innerText = t.c7_title;
+            document.getElementById('card7-desc').innerText = t.c7_desc;
+            const btn7 = document.getElementById('card7-link');
+            btn7.innerText = t.btnText;
+            btn7.href = u.physChemCalc;
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'nl' : 'en';
+            updateContent();
+        }
+
+        // Initialiseer pagina bij laden
+        updateContent();
+
+    </script>
+
+</body>
+</html>
